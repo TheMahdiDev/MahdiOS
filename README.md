@@ -1,15 +1,16 @@
-# vibeOS
+# MahdiOS
 
-An operating system for arm64, written from scratch in Rust — by language models.
+An operating system for arm64, written from scratch in Rust — a fork of [vibeOS](https://github.com/DimitriFourny/vibeOS)
+with a new tiling desktop.
 
-![The vibeOS desktop: terminal, system monitor and calculator](docs/screenshots/desktop.png)
+![The MahdiOS desktop: terminal, system monitor and calculator](docs/screenshots/desktop.png)
 
-vibeOS is an experiment: can today's LLMs build a complete operating system, with a graphical
-desktop, and keep it small and fast? The code here was written by **Claude Opus 5.5** agents,
-organised and checked by **Claude Fable 5.2** acting as coordinator (briefs, code review,
-verification in QEMU, merges and a few small integration fixes). No code was written by hand:
-the human part was direction — what to build next, and the decisions the models asked for.
-It took four days (30 November – 3 December 2026).
+MahdiOS is a fork of **vibeOS**, an experiment that asked whether today's LLMs could build a
+complete operating system with a graphical desktop (written by Claude Opus 5.5 agents,
+coordinated by Claude Fable 5.2, over four days — 30 November to 3 December 2026). This fork
+keeps everything that made it good and replaces the desktop shell with **Mahdi**, a minimal
+tiling desktop in the spirit of dwm and i3: windows join an automatic master/stack layout, a
+thin bar carries the clock and power, and the keyboard does the work.
 
 It boots in QEMU (`virt` machine) and uses no third-party code at all: the kernel, the
 libraries, the programs and the build tool depend only on Rust's `core`, `alloc` and, on the
@@ -53,8 +54,28 @@ memory objects, channels, files, sockets; rights on every handle).
   a stock OpenSSH client).
 
 **Desktop**
-- A userspace compositor with shared-memory surfaces and damage tracking; windows that move,
-  resize, tile, maximise and minimise; light and dark themes; UI scaling from 100 % to 200 %.
+- **The Mahdi tiling shell** (default): windows join an automatic master/stack layout — the
+  newest window takes the left master column, the rest stack on the right. A thin top bar
+  holds the launcher, the CPU/memory gauges, the keyboard layout, the clock and the power
+  menu. Everything is driven with the keyboard:
+
+  | Keys | Action |
+  |---|---|
+  | `Super+Enter` | launch a terminal |
+  | `Super+J` / `Super+K` | focus the next / previous window |
+  | `Super+Shift+J` / `Super+Shift+K` | swap it with the next / previous slot |
+  | `Super+H` / `Super+L` | shrink / grow the master column |
+  | `Super+T` | float / re-tile the focused window |
+  | `Super+F` | fullscreen |
+  | `Super+Q` | close the focused window |
+  | Logo tapped alone, or `Alt+F1` | the app launcher |
+  | `Alt+Tab` | the window switcher |
+  | `Super+Up` / `Super+Down` | maximise / float, then minimise |
+
+- A classic floating shell (panel with taskbar, snap-to-half tiling) is still there: boot it
+  with the `float` kernel argument (`cargo xtask run --append float`).
+- A userspace compositor with shared-memory surfaces and damage tracking; light and dark
+  themes; UI scaling from 100 % to 200 %.
 - A 2D graphics library with a TrueType rasteriser, and a widget toolkit on top of it.
 - Apps: Terminal, Files, Editor, Calculator, System Monitor, Settings, About, a widget gallery.
 
@@ -87,15 +108,16 @@ it on first use) and `qemu-system-aarch64`. Development and testing happened on 
 Silicon, where QEMU uses HVF; elsewhere add `--tcg` for software emulation.
 
 ```sh
-cargo xtask run                   # boot to the desktop in a QEMU window
+cargo xtask run                   # boot to the Mahdi tiling desktop in a QEMU window
 cargo xtask run --theme dark      # ... with the dark theme
 cargo xtask run --headless        # serial console only: a shell in your terminal
-cargo xtask run --ssh --ssh-key KEY.pub    # an ed25519 public key; then: ssh -p 2222 vibe@127.0.0.1
+cargo xtask run --ssh --ssh-key KEY.pub    # an ed25519 public key; then: ssh -p 2222 mahdi@127.0.0.1
 cargo xtask screenshot out.png    # boot headless and save the screen
 ```
 
 Options worth knowing: `--release`, `--smp N`, `--mem MB`, `--res 1920x1200`, `--scale 150`,
-`--kbd fr`, `--uefi`, `--bus pci`. `cargo xtask` without arguments lists everything.
+`--kbd fr`, `--uefi`, `--bus pci`, `--append float` (the classic floating desktop instead of
+the tiling one). `cargo xtask` without arguments lists everything.
 
 ## Tests
 
@@ -103,7 +125,7 @@ Options worth knowing: `--release`, `--smp N`, `--mem MB`, `--res 1920x1200`, `-
 cargo xtask test      # boot headless: kernel self-tests, then the userspace suite
 cargo xtask e2e       # boot headless: check screen pixels and injected input end to end
 cargo xtask fstest    # persistence across reboots and power cuts
-cargo test -p vibe-gfx    # host unit tests of a pure library (same for the others)
+cargo test -p mahdios-gfx    # host unit tests of a pure library (same for the others)
 ```
 
 There are about 1,000 host unit tests, 150 kernel self-tests, a userspace suite that runs in
@@ -113,12 +135,11 @@ build tool starts on the host's loopback address, and nothing reaches the Intern
 
 ## How it was made
 
-The coordinator model never wrote features itself. For each piece of work it wrote a brief,
-started one or more Opus agents in their own git worktree, read their diff, and ran the full
-matrix in QEMU before merging: HVF and software emulation, debug and release builds, 1 to 8
-CPUs, both boot paths, both virtio buses. Security-sensitive and core changes (scheduler,
-memory, cryptography, TLS, SSH, the secret store) went to a second, independent agent whose
-job was to break them with tests, and its findings went back to the author.
+vibeOS was built by the coordinator model: for each piece of work it wrote a brief, started
+one or more Opus agents in their own git worktree, read their diff, and ran the full matrix
+in QEMU before merging. Security-sensitive and core changes went to a second, independent
+agent whose job was to break them with tests. This fork's tiling shell was written the same
+way, against the same contract.
 
 [`CLAUDE.md`](CLAUDE.md) is the contract every agent worked from: the hard rules (no
 third-party crates, stable Rust, no busy-waiting, `unsafe` confined and justified), the

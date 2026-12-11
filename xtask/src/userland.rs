@@ -3,14 +3,14 @@
 //! Every crate under `user/` is a program: it is built for `aarch64-unknown-none`, stripped
 //! (only what the loader needs: ELF header, program headers, loadable segments) and installed
 //! as `/bin/<name>`. Files under `assets/` (except `*.md`) are installed at the same relative
-//! path (e.g. `/fonts/Lato-Regular.ttf`). The image format is `vibe_abi::image`. The test
+//! path (e.g. `/fonts/Lato-Regular.ttf`). The image format is `mahdios_abi::image`. The test
 //! suite (`user/tests`, `/bin/tests`) is only built and installed in the test configuration
 //! (`crate::selftest()`).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use vibe_abi::image::{ALIGN, ENTRY_SIZE, Entry, HEADER_SIZE, Header, MAGIC, VERSION};
+use mahdios_abi::image::{ALIGN, ENTRY_SIZE, Entry, HEADER_SIZE, Header, MAGIC, VERSION};
 
 pub const USER_TARGET: &str = "aarch64-unknown-none";
 
@@ -224,7 +224,7 @@ const TEST_PROGRAM: &str = "tests";
 /// Path of the packed image for a profile and configuration (whether or not it exists).
 pub fn image_path(root: &Path, release: bool) -> PathBuf {
     root.join("target")
-        .join("vibeos")
+        .join("mahdios")
         .join(if release { "release" } else { "debug" })
         .join(if crate::selftest() {
             "system-selftest.img"

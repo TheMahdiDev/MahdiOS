@@ -3,7 +3,7 @@
 use alloc::format;
 use alloc::string::String;
 
-use vibe_rt::error::Error;
+use mahdios_rt::error::Error;
 
 /// Why something failed, as the second half of a sentence.
 pub fn reason(e: Error) -> String {
@@ -20,7 +20,7 @@ pub fn reason(e: Error) -> String {
         Error::ACCESS => "permission was denied.",
         Error::NO_MEMORY => "the system is out of memory.",
         Error::IO => "the disk reported an error.",
-        Error::BAD_ELF => "it is not a program vibeOS can run.",
+        Error::BAD_ELF => "it is not a program MahdiOS can run.",
         Error::CROSS_DEVICE => "it is on another disk.",
         Error::LIMIT => "a system limit was reached.",
         e => return format!("of an unexpected error ({}).", e.name()),

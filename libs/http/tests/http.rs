@@ -2,8 +2,8 @@
 
 use std::collections::HashMap;
 
-use vibe_http::http::{self, Conn, Connector, Error, Options, Request, Trace};
-use vibe_http::url::Url;
+use mahdios_http::http::{self, Conn, Connector, Error, Options, Request, Trace};
+use mahdios_http::url::Url;
 
 /// Serves canned bytes in small, varying pieces (exercises every buffer boundary).
 struct Fake {

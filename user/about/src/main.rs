@@ -1,4 +1,4 @@
-//! about: the "About vibeOS" window — OS version, CPUs, memory, live uptime (a periodic
+//! about: the "About MahdiOS" window — OS version, CPUs, memory, live uptime (a periodic
 //! source of the event loop), process count, display, kernel command line; copy it all to the
 //! clipboard or close.
 
@@ -10,11 +10,11 @@ extern crate alloc;
 use alloc::format;
 use alloc::string::String;
 
-use vibe_app::{Context, WindowOptions};
-use vibe_rt::sysinfo;
-use vibe_ui::*;
+use mahdios_app::{Context, WindowOptions};
+use mahdios_rt::sysinfo;
+use mahdios_ui::*;
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 #[derive(Clone)]
 enum Msg {
@@ -77,7 +77,7 @@ impl About {
                     b.row().spacing(16).children(|b| {
                         b.icon(Icon::Info, 48).tone(Tone::Accent);
                         b.column().spacing(2).fill().children(|b| {
-                            b.title("vibeOS");
+                            b.title("MahdiOS");
                             b.caption(&format!(
                                 "Version {} \u{b7} arm64 \u{b7} QEMU virt",
                                 env!("CARGO_PKG_VERSION")
@@ -150,7 +150,7 @@ impl About {
     fn summary(&self) -> String {
         let s = sysinfo::system().ok();
         format!(
-            "vibeOS {} (arm64, QEMU virt)\nCPUs: {}\nMemory: {} MiB\nUptime: {}\nCommand line: {}\n",
+            "MahdiOS {} (arm64, QEMU virt)\nCPUs: {}\nMemory: {} MiB\nUptime: {}\nCommand line: {}\n",
             env!("CARGO_PKG_VERSION"),
             self.cpus,
             s.map_or(0, |s| mib(s.total_ram)),
@@ -177,8 +177,8 @@ impl App for About {
 }
 
 fn main() -> i32 {
-    vibe_app::run(
-        WindowOptions::new("About vibeOS", 460, 440)
+    mahdios_app::run(
+        WindowOptions::new("About MahdiOS", 460, 440)
             .app("About", Icon::Info)
             .min_size(380, 400)
             .centered(),

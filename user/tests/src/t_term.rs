@@ -1,22 +1,22 @@
-//! Terminal support: the `vibe_rt::tty` control-channel convention, the shell's line editor
-//! (pure logic, checked against a real `vibe_term::Terminal`), and `/bin/sh` driven like the
+//! Terminal support: the `mahdios_rt::tty` control-channel convention, the shell's line editor
+//! (pure logic, checked against a real `mahdios_term::Terminal`), and `/bin/sh` driven like the
 //! terminal app drives it (window size, Ctrl-C, foreground jobs with their own control
 //! channel).
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use vibe_gfx::Font;
-use vibe_rt::channel::Channel;
-use vibe_rt::io::Stream;
-use vibe_rt::process::{self, Command};
-use vibe_rt::time::{Duration, Instant};
-use vibe_rt::tty::{Control, Notice, WinSize};
-use vibe_rt::{AsHandle, println};
-use vibe_term::{Config, Terminal};
+use mahdios_gfx::Font;
+use mahdios_rt::channel::Channel;
+use mahdios_rt::io::Stream;
+use mahdios_rt::process::{self, Command};
+use mahdios_rt::time::{Duration, Instant};
+use mahdios_rt::tty::{Control, Notice, WinSize};
+use mahdios_rt::{AsHandle, println};
+use mahdios_term::{Config, Terminal};
 
 use crate::{Test, check, check_eq};
-use vibe_rt::lineedit::{Complete, Editor, Event, NoComplete};
+use mahdios_rt::lineedit::{Complete, Editor, Event, NoComplete};
 
 pub static TESTS: &[Test] = &[
     Test {
@@ -213,7 +213,7 @@ struct Rig {
 }
 
 fn mono() -> Font<'static> {
-    let b = vibe_rt::fs::map_static("/fonts/SourceCodePro-Regular.ttf").unwrap();
+    let b = mahdios_rt::fs::map_static("/fonts/SourceCodePro-Regular.ttf").unwrap();
     Font::from_bytes(b).ok().unwrap()
 }
 
@@ -271,12 +271,12 @@ impl Rig {
 }
 
 fn lineedit_keys() {
-    let mut r = Rig::new(40, 6, "\x1b[1;32mvibe\x1b[0m:/$ ");
-    check_eq!(r.row(0), "vibe:/$");
+    let mut r = Rig::new(40, 6, "\x1b[1;32mmahdi\x1b[0m:/$ ");
+    check_eq!(r.row(0), "mahdi:/$");
     check_eq!(r.cursor(), (8, 0));
     r.keys(b"hello\x1b[D\x1b[DX\x01<\x05>");
     check_eq!(r.ed.line(), "<helXlo>");
-    check_eq!(r.row(0), "vibe:/$ <helXlo>");
+    check_eq!(r.row(0), "mahdi:/$ <helXlo>");
     check_eq!(r.cursor(), (16, 0));
     // Word moves (Ctrl+Left, Alt-f), SS3 Home, Delete, Ctrl-B/F, Backspace.
     r.keys(b"\x15one two three\x1b[1;5D\x1b[1;5D");
@@ -285,7 +285,7 @@ fn lineedit_keys() {
     check_eq!(r.ed.cursor(), 13);
     r.keys(b"\x1bOH\x1b[3~\x06\x06\x7f");
     check_eq!(r.ed.line(), "n two three");
-    check_eq!(r.row(0), "vibe:/$ n two three");
+    check_eq!(r.row(0), "mahdi:/$ n two three");
     check_eq!(r.cursor(), (9, 0));
     // Enter ends the line on its own row; the next output starts below.
     check_eq!(r.keys(b"\r"), Event::Line(String::from("n two three")));
@@ -500,7 +500,7 @@ fn shell_in_terminal() {
     acc.clear();
     send(b"tests child:block\r");
     read_until(&from_sh, &mut acc, "child:block\n");
-    vibe_rt::time::sleep(Duration::from_millis(50));
+    mahdios_rt::time::sleep(Duration::from_millis(50));
     ctl.send(Notice::Interrupt).unwrap();
     read_until(&from_sh, &mut acc, "^C\n");
     // Job output reaches the terminal; history and completion work through the streams.

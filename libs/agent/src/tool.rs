@@ -12,7 +12,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use vibe_json::{Object, Value};
+use mahdios_json::{Object, Value};
 
 use crate::message::ToolUse;
 

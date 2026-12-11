@@ -13,12 +13,12 @@ extern crate alloc;
 use alloc::vec::Vec;
 use core::fmt::Write;
 
-use vibe_rt::abi::obj;
-use vibe_rt::cli::Io;
-use vibe_rt::net::{self, Ipv4Addr};
-use vibe_rt::process;
+use mahdios_rt::abi::obj;
+use mahdios_rt::cli::Io;
+use mahdios_rt::net::{self, Ipv4Addr};
+use mahdios_rt::process;
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 struct Bytes(u64);
 

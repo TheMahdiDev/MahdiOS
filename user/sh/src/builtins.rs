@@ -5,8 +5,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use sh::syntax::valid_name;
-use vibe_rt::sysinfo;
-use vibe_rt::time::DateTime;
+use mahdios_rt::sysinfo;
+use mahdios_rt::time::DateTime;
 
 use crate::Shell;
 
@@ -194,13 +194,13 @@ impl Shell {
                     let cpus = sysinfo::system().map_or(1, |s| s.cpu_count);
                     out!(
                         self,
-                        "vibeOS {} arm64 QEMU virt ({} CPU{})\n",
+                        "MahdiOS {} arm64 QEMU virt ({} CPU{})\n",
                         env!("CARGO_PKG_VERSION"),
                         cpus,
                         if cpus == 1 { "" } else { "s" }
                     );
                 } else {
-                    out!(self, "vibeOS\n");
+                    out!(self, "MahdiOS\n");
                 }
             }
             "date" => self.date(args),
@@ -305,7 +305,7 @@ impl Shell {
                 o => return err!(self, "date: {}: not supported (only -u and +FORMAT)\n", o),
             }
         }
-        let Ok(ns) = vibe_rt::time::wall_clock_ns() else {
+        let Ok(ns) = mahdios_rt::time::wall_clock_ns() else {
             return err!(self, "date: no real-time clock\n");
         };
         // The desktop's `tz=<minutes>` boot option, if any.

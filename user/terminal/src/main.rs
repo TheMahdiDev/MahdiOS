@@ -1,10 +1,10 @@
-//! terminal: the vibeOS terminal window — a [`vibe_term::Terminal`] in a `vibe_ui` canvas,
+//! terminal: the MahdiOS terminal window — a [`mahdios_term::Terminal`] in a `mahdios_ui` canvas,
 //! connected to `/bin/sh` (or `terminal <program> [args]`) through channels.
 //!
-//! * **Output** is read in bounded batches ([`vibe_rt::session`]) and fed to the terminal; the grid
+//! * **Output** is read in bounded batches ([`mahdios_rt::session`]) and fed to the terminal; the grid
 //!   is painted at most once per displayed frame ([`Context::request_frame`]), only the cells
 //!   that changed, and never while minimized. Idle and unfocused: no timer, no wake-up.
-//! * **Input**: keys/text through [`keys`]; Ctrl-C interrupts (the `vibe_rt::tty`
+//! * **Input**: keys/text through [`keys`]; Ctrl-C interrupts (the `mahdios_rt::tty`
 //!   convention); Ctrl+Shift+C / Ctrl+Shift+V (or Ctrl/Shift+Insert) copy and paste; mouse
 //!   selection (drag; double-click word, triple-click line; Shift+click extends), middle-click
 //!   pastes, the wheel and Shift+PgUp/PgDn scroll back; programs that enable mouse reporting
@@ -28,22 +28,22 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use vibe_app::{Context, WindowOptions};
-use vibe_gfx::{Font, GlyphCache};
-use vibe_rt::abi::signals;
-use vibe_rt::process::Command;
-use vibe_rt::session::{READ_BUDGET, Session, onlcr};
-use vibe_rt::tty::WinSize;
-use vibe_rt::{println, process};
-use vibe_term::{
+use mahdios_app::{Context, WindowOptions};
+use mahdios_gfx::{Font, GlyphCache};
+use mahdios_rt::abi::signals;
+use mahdios_rt::process::Command;
+use mahdios_rt::session::{READ_BUDGET, Session, onlcr};
+use mahdios_rt::tty::WinSize;
+use mahdios_rt::{println, process};
+use mahdios_term::{
     Config, Mods, MouseAction, MouseButton as TButton, MouseEvent, MouseMode, Scheme,
     SelectionKind, Terminal,
 };
-use vibe_ui::*;
+use mahdios_ui::*;
 
 use keys::Action;
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 const TITLE: &str = "Terminal";
 const DOUBLE_CLICK_MS: u64 = 400;
@@ -76,9 +76,9 @@ struct App_ {
     canvas: WidgetId,
     sess: Session,
     /// Watch on the input channel's `WRITABLE` while input is pending.
-    writable: Option<vibe_app::SourceId>,
-    output_watch: Option<vibe_app::SourceId>,
-    ctl_watch: Option<vibe_app::SourceId>,
+    writable: Option<mahdios_app::SourceId>,
+    output_watch: Option<mahdios_app::SourceId>,
+    ctl_watch: Option<mahdios_app::SourceId>,
     title: String,
     /// Bytes for the program, reused.
     out: Vec<u8>,
@@ -114,7 +114,7 @@ const PADDING: i32 = 8;
 /// Sets the terminal's font for UI scale `k`: the largest size (from `15 × k` down, in
 /// quarter-pixel steps) whose cell is at most `k ×` the 100 % cell in both directions, with
 /// `k ×` the padding. A window sized for `cols × rows` at 100 % and scaled by `k` (which is
-/// what the compositor and `vibe_app::run` do) then holds exactly the same grid: the terminal
+/// what the compositor and `mahdios_app::run` do) then holds exactly the same grid: the terminal
 /// keeps its columns and rows and only its pixel size changes.
 fn set_scale(term: &mut Terminal, k: Scale) {
     term.set_font_size(FONT_SIZE, PADDING);
@@ -210,7 +210,7 @@ impl App_ {
             })
             .ok();
         a.ctl_watch = s.control().and_then(|c| {
-            cx.watch(c, vibe_rt::tty::Control::SIGNALS, |_| Msg::Control)
+            cx.watch(c, mahdios_rt::tty::Control::SIGNALS, |_| Msg::Control)
                 .ok()
         });
         let _ = cx.watch_once(s.process(), signals::TERMINATED, |_| Msg::Exited);
@@ -329,9 +329,9 @@ impl App_ {
         }
         self.exited = Some(code);
         let what = match code {
-            vibe_rt::abi::EXIT_KILLED => String::from("killed"),
-            vibe_rt::abi::EXIT_PANIC => String::from("crashed (panic)"),
-            vibe_rt::abi::EXIT_FAULT => String::from("crashed (memory fault)"),
+            mahdios_rt::abi::EXIT_KILLED => String::from("killed"),
+            mahdios_rt::abi::EXIT_PANIC => String::from("crashed (panic)"),
+            mahdios_rt::abi::EXIT_FAULT => String::from("crashed (memory fault)"),
             c => format!("exited with code {c}"),
         };
         // Reset attributes, hide the cursor, leave the alternate screen if a program used it.
@@ -464,7 +464,7 @@ impl App_ {
                     return;
                 }
                 self.term
-                    .key(vibe_term::Key::Char(c), Mods::NONE, &mut self.out);
+                    .key(mahdios_term::Key::Char(c), Mods::NONE, &mut self.out);
                 self.flush_out();
                 ui.after(30, Msg::AfterKey);
             }
@@ -651,12 +651,12 @@ impl App for App_ {
 }
 
 fn load(path: &str) -> Option<Font<'static>> {
-    let bytes = vibe_rt::fs::map_static(path).ok()?;
+    let bytes = mahdios_rt::fs::map_static(path).ok()?;
     Font::from_bytes(bytes).ok()
 }
 
 fn main() -> i32 {
-    let start_ms = vibe_rt::time::Instant::now().as_nanos() / 1_000_000;
+    let start_ms = mahdios_rt::time::Instant::now().as_nanos() / 1_000_000;
     let Some(regular) = load("/fonts/SourceCodePro-Regular.ttf") else {
         println!("terminal: cannot load /fonts/SourceCodePro-Regular.ttf");
         return 1;
@@ -686,7 +686,7 @@ fn main() -> i32 {
     let extra = if args.is_empty() {
         Vec::new()
     } else {
-        vibe_rt::secret::take_for_launch().into_iter().collect()
+        mahdios_rt::secret::take_for_launch().into_iter().collect()
     };
     let sess = match Session::spawn_with(cmd, Some(win_size(&term, px)), extra) {
         Ok(s) => s,
@@ -695,7 +695,7 @@ fn main() -> i32 {
             return 1;
         }
     };
-    vibe_app::run(
+    mahdios_app::run(
         WindowOptions::new(TITLE, px.w as u32, px.h as u32)
             .app(TITLE, Icon::Terminal)
             .min_size(min.w as u32, min.h as u32),

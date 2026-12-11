@@ -12,11 +12,11 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt::Write;
 
-use vibe_rt::cli::Io;
-use vibe_rt::fs::{self, path};
-use vibe_rt::process;
+use mahdios_rt::cli::Io;
+use mahdios_rt::fs::{self, path};
+use mahdios_rt::process;
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 const USAGE: &str = "usage: find [PATH...] [-name PATTERN] [-type f|d]\n";
 

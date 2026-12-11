@@ -1,6 +1,6 @@
 //! A line editor as a pure state machine (`core` + `alloc` only, no I/O): input bytes in,
 //! edited line and terminal output out. The shell's prompt; any program reading lines from a
-//! terminal can use it (the userspace tests run it against a real `vibe_term::Terminal`).
+//! terminal can use it (the userspace tests run it against a real `mahdios_term::Terminal`).
 //!
 //! ```ignore
 //! let mut ed = Editor::new(cols);
@@ -33,7 +33,7 @@
 //! | Enter (CR or LF) | [`Event::Line`] |
 //!
 //! Output assumes a VT terminal with auto-wrap whose `\n` also returns the carriage (the
-//! serial console and the vibeOS terminal both translate `\n` to `\r\n`). Lines that wrap are
+//! serial console and the MahdiOS terminal both translate `\n` to `\r\n`). Lines that wrap are
 //! redrawn correctly; after a resize call [`Editor::set_cols`], which redraws for the new
 //! width (the terminal re-wraps the logical line).
 
@@ -903,7 +903,7 @@ mod tests {
 
     #[test]
     fn widths() {
-        assert_eq!(visible_width("\x1b[1;32mvibe\x1b[0m:/$ "), 8);
+        assert_eq!(visible_width("\x1b[1;32mmahdi\x1b[0m:/$ "), 8);
         assert_eq!(visible_width("\x1b]0;title\x07ab"), 2);
         assert_eq!(char_width('漢'), 2);
         let mut out = Vec::new();

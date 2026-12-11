@@ -1,8 +1,9 @@
 //! Input routing: pointer hit testing, grabs (move, resize, client, shell), enter/leave,
 //! cursor shapes, global shortcuts and keyboard delivery.
 
-use vibe_gfx::{Point, Rect};
-use vibe_proto::{Button, Edges, Event, Key, KeyState, Modifiers};
+use alloc::string::String;
+use mahdios_gfx::{Point, Rect};
+use mahdios_proto::{Button, Edges, Event, Key, KeyState, Modifiers};
 
 use crate::cursor::CursorKind;
 use crate::engine::{Engine, Grab};
@@ -546,7 +547,7 @@ impl Engine {
             b += dy;
         }
         let d = self.wins[i].decor(&self.look);
-        let want = vibe_gfx::Size::new(r - l - 2 * d.border, b - t - d.title - d.border);
+        let want = mahdios_gfx::Size::new(r - l - 2 * d.border, b - t - d.title - d.border);
         let mut c = self.wins[i].clamp_content(want);
         c.w = c.w.clamp(self.look.px(MIN_CONTENT.0), crate::MAX_WINDOW_DIM);
         c.h = c.h.clamp(self.look.px(MIN_CONTENT.1), crate::MAX_WINDOW_DIM);
@@ -602,7 +603,7 @@ impl Engine {
             }
             ShellTarget::Panel(PanelHit::Layout) => {
                 let l = self.kbd.layout().next();
-                self.change_setting(vibe_proto::Setting::Layout(l.code().into()));
+                self.change_setting(mahdios_proto::Setting::Layout(l.code().into()));
             }
             ShellTarget::Panel(PanelHit::Clock | PanelHit::Status | PanelHit::Bar) => {}
             ShellTarget::Launcher(LauncherHit::App(k)) => self.launch(k),
@@ -633,20 +634,20 @@ impl Engine {
         match Menu::item(i) {
             Some(MenuItem::Dark) => {
                 let d = !self.look.dark;
-                self.change_setting(vibe_proto::Setting::Dark(d));
+                self.change_setting(mahdios_proto::Setting::Dark(d));
             }
             Some(MenuItem::Layout) => {
                 let l = self.kbd.layout().next();
-                self.change_setting(vibe_proto::Setting::Layout(l.code().into()));
+                self.change_setting(mahdios_proto::Setting::Layout(l.code().into()));
             }
             Some(MenuItem::Motion) => {
                 let m = !self.reduce_motion;
-                self.change_setting(vibe_proto::Setting::ReduceMotion(m));
+                self.change_setting(mahdios_proto::Setting::ReduceMotion(m));
             }
             Some(MenuItem::Settings) => {
                 self.close_menu();
                 // The launcher's app with the settings icon (none: the item does nothing).
-                if let Some(a) = self.apps.iter().find(|a| a.icon == vibe_ui::Icon::Settings) {
+                if let Some(a) = self.apps.iter().find(|a| a.icon == mahdios_ui::Icon::Settings) {
                     self.actions.push_back(HostAction::Launch { command: a.command.clone() });
                 }
             }
@@ -763,6 +764,15 @@ impl Engine {
         self.send(c, Event::Key { window: cid, key: ev.key, mods: ev.mods, state: ev.state, text: ev.text });
     }
 
+    /// The command of the first terminal app in the launcher list (Super+Enter launches it).
+    fn terminal_command(&self) -> String {
+        self.apps
+            .iter()
+            .find(|a| a.command.starts_with("/bin/terminal"))
+            .map(|a| a.command.clone())
+            .unwrap_or_else(|| String::from("/bin/terminal"))
+    }
+
     /// Global shortcuts (the shell gets first refusal). Returns true if consumed.
     fn shortcut(&mut self, ev: &KeyEvent) -> bool {
         let m = ev.mods;
@@ -814,6 +824,74 @@ impl Engine {
                     Key::Down => self.set_mode(id, Mode::Normal),
                     Key::Left => self.set_mode(id, if cur == Mode::TiledLeft { Mode::Normal } else { Mode::TiledLeft }),
                     _ => self.set_mode(id, if cur == Mode::TiledRight { Mode::Normal } else { Mode::TiledRight }),
+                }
+                true
+            }
+            Key::Enter if logo && !ctrl => {
+                // Mahdi tiling: a terminal, always one keystroke away.
+                if ev.state == KeyState::Pressed {
+                    let command = self.terminal_command();
+                    self.actions.push_back(crate::HostAction::Launch { command });
+                }
+                true
+            }
+            Key::Char('q') if logo && !ctrl => {
+                if let Some(f) = focused
+                    && ev.state == KeyState::Pressed {
+                        self.request_close(f);
+                    }
+                true
+            }
+            Key::Char('f') if logo && !ctrl => {
+                if let Some(i) = focused.and_then(|f| self.idx(f)) {
+                    let id = self.wins[i].id;
+                    let m = if self.wins[i].mode == Mode::Fullscreen { Mode::Normal } else { Mode::Fullscreen };
+                    self.set_mode(id, m);
+                }
+                true
+            }
+            Key::Char('t') if logo && !ctrl => {
+                if let Some(f) = focused
+                    && ev.state == KeyState::Pressed {
+                        self.toggle_float(f);
+                    }
+                true
+            }
+            Key::Char('h') if logo && !ctrl && !m.has(Modifiers::SHIFT) => {
+                if ev.state == KeyState::Pressed {
+                    self.set_master_ratio(-0.05);
+                }
+                true
+            }
+            Key::Char('l') if logo && !ctrl && !m.has(Modifiers::SHIFT) => {
+                if ev.state == KeyState::Pressed {
+                    self.set_master_ratio(0.05);
+                }
+                true
+            }
+            Key::Char('j') if logo && !ctrl && m.has(Modifiers::SHIFT) => {
+                if let Some(f) = focused
+                    && ev.state == KeyState::Pressed {
+                        self.swap_tiled(f, 1);
+                    }
+                true
+            }
+            Key::Char('k') if logo && !ctrl && m.has(Modifiers::SHIFT) => {
+                if let Some(f) = focused
+                    && ev.state == KeyState::Pressed {
+                        self.swap_tiled(f, -1);
+                    }
+                true
+            }
+            Key::Char('j') if logo && !ctrl => {
+                if ev.state == KeyState::Pressed {
+                    self.focus_tiled(1);
+                }
+                true
+            }
+            Key::Char('k') if logo && !ctrl => {
+                if ev.state == KeyState::Pressed {
+                    self.focus_tiled(-1);
                 }
                 true
             }

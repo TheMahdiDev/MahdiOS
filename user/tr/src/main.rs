@@ -16,11 +16,11 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt::Write;
 
-use vibe_rt::cli::Io;
-use vibe_rt::process;
-use vibe_text::tr::{Options, Tr};
+use mahdios_rt::cli::Io;
+use mahdios_rt::process;
+use mahdios_text::tr::{Options, Tr};
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 const USAGE: &str = "usage: tr [-c] [-d] [-s] SET1 [SET2]\n";
 

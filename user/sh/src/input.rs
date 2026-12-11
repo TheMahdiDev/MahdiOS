@@ -12,12 +12,12 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use sh::read;
-use vibe_rt::abi::{fs as vfs, obj, rights, signals};
-use vibe_rt::channel::Channel;
-use vibe_rt::fs::File;
-use vibe_rt::io::Stream;
-use vibe_rt::lineedit::Editor;
-use vibe_rt::{Error, Handle, sys};
+use mahdios_rt::abi::{fs as vfs, obj, rights, signals};
+use mahdios_rt::channel::Channel;
+use mahdios_rt::fs::File;
+use mahdios_rt::io::Stream;
+use mahdios_rt::lineedit::Editor;
+use mahdios_rt::{Error, Handle, sys};
 
 use crate::Shell;
 use crate::shell::Mode;

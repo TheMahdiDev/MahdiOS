@@ -2,7 +2,7 @@
 //! (wallpaper, windows with shadows, snap preview, panel, overlays, software cursor),
 //! skipping everything hidden under an opaque window.
 
-use vibe_gfx::{blend_over, mul_alpha, BlitMode, Canvas, Color, Filter, Point, Rect, Region, ShadowCache, Surface};
+use mahdios_gfx::{blend_over, mul_alpha, BlitMode, Canvas, Color, Filter, Point, Rect, Region, ShadowCache, Surface};
 
 use crate::cursor::CursorImage;
 use crate::engine::Engine;
@@ -165,10 +165,16 @@ fn paint(c: &mut Canvas<'_>, ctx: &mut Ctx<'_>, s: &Scene<'_>, r: Rect, start: O
         }
     if !s.panel_hidden && s.panel.rect.outset(reach).intersects(&r) {
         let pr = s.panel.rect;
-        let pr_rad = px(PANEL_RADIUS) as f32;
-        c.draw_shadow(ctx.shadows.get_for(pr_rad, px(16), pr.size()), pr.translate(0, px(4)), look.panel_shadow);
-        c.fill_rounded_rect(pr, pr_rad, look.panel_bg);
-        c.stroke_rounded_rect(pr, pr_rad, look.line as f32, look.panel_border);
+        if look.tiling {
+            // The Mahdi bar: a flat full-width strip with a hairline under it.
+            c.fill_rect(pr, look.panel_bg);
+            c.fill_rect(Rect::new(pr.x, pr.bottom() - look.line.max(1), pr.w, look.line.max(1)), look.panel_border);
+        } else {
+            let pr_rad = px(PANEL_RADIUS) as f32;
+            c.draw_shadow(ctx.shadows.get_for(pr_rad, px(16), pr.size()), pr.translate(0, px(4)), look.panel_shadow);
+            c.fill_rounded_rect(pr, pr_rad, look.panel_bg);
+            c.stroke_rounded_rect(pr, pr_rad, look.line as f32, look.panel_border);
+        }
         blit_overlay(c, &s.panel.cache, pr.origin(), 255);
     }
     if s.launcher.open && s.launcher.rect.outset(reach).intersects(&r) {

@@ -1,10 +1,10 @@
 [package]
-name = "vibe-kernel"
+name = "mahdios-kernel"
 version.workspace = true
 edition.workspace = true
 
 [[bin]]
-name = "vibe-kernel"
+name = "mahdios-kernel"
 path = "src/main.rs"
 test = false
 bench = false
@@ -15,8 +15,8 @@ bench = false
 selftest = []
 
 [dependencies]
-vibe-abi = { workspace = true }
-vibe-fs = { workspace = true }
-vibe-fdt = { workspace = true }
-vibe-net = { workspace = true }
-vibe-crypto = { workspace = true }
+mahdios-abi = { workspace = true }
+mahdios-fs = { workspace = true }
+mahdios-fdt = { workspace = true }
+mahdios-net = { workspace = true }
+mahdios-crypto = { workspace = true }

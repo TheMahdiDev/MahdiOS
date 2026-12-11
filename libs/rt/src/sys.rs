@@ -3,7 +3,7 @@
 
 use core::arch::asm;
 
-use vibe_abi::sys;
+use mahdios_abi::sys;
 
 use crate::error::{Error, Result};
 
@@ -81,7 +81,7 @@ pub fn object_info(h: u32, topic: u32, buf: *mut u8, len: usize) -> Result<u64> 
 }
 
 pub fn object_wait_many(
-    items: *mut vibe_abi::WaitItem,
+    items: *mut mahdios_abi::WaitItem,
     count: usize,
     deadline: u64,
 ) -> Result<u64> {
@@ -96,7 +96,7 @@ pub fn object_wait_many(
     ))
 }
 
-pub fn process_spawn(args: &vibe_abi::SpawnArgs) -> Result<u32> {
+pub fn process_spawn(args: &mahdios_abi::SpawnArgs) -> Result<u32> {
     ret(raw(
         sys::PROCESS_SPAWN,
         args as *const _ as u64,
@@ -215,7 +215,7 @@ pub fn channel_read(
     h: u32,
     bytes: &mut [u8],
     handles: &mut [u32],
-    actual: &mut vibe_abi::ReadResult,
+    actual: &mut mahdios_abi::ReadResult,
 ) -> Result<u64> {
     ret(raw(
         sys::CHANNEL_READ,
@@ -329,7 +329,7 @@ pub fn file_seek(h: u32, offset: i64, whence: u32) -> Result<u64> {
     ))
 }
 
-pub fn file_readdir(h: u32, out: &mut [vibe_abi::DirEntry]) -> Result<usize> {
+pub fn file_readdir(h: u32, out: &mut [mahdios_abi::DirEntry]) -> Result<usize> {
     ret(raw(
         sys::FILE_READDIR,
         h as u64,
@@ -370,12 +370,12 @@ pub fn sys_poweroff(resource: u32, mode: u32) -> Result<u64> {
     ))
 }
 
-pub fn display_info(h: u32, out: &mut vibe_abi::DisplayInfo) -> Result<u64> {
+pub fn display_info(h: u32, out: &mut mahdios_abi::DisplayInfo) -> Result<u64> {
     ret(raw(
         sys::DISPLAY_INFO,
         h as u64,
         out as *mut _ as u64,
-        core::mem::size_of::<vibe_abi::DisplayInfo>() as u64,
+        core::mem::size_of::<mahdios_abi::DisplayInfo>() as u64,
         0,
         0,
         0,
@@ -395,7 +395,7 @@ pub fn display_framebuffer(h: u32, cache: u32) -> Result<u32> {
     .map(|v| v as u32)
 }
 
-pub fn display_present(h: u32, rects: &[vibe_abi::DisplayRect]) -> Result<u64> {
+pub fn display_present(h: u32, rects: &[mahdios_abi::DisplayRect]) -> Result<u64> {
     ret(raw(
         sys::DISPLAY_PRESENT,
         h as u64,
@@ -409,7 +409,7 @@ pub fn display_present(h: u32, rects: &[vibe_abi::DisplayRect]) -> Result<u64> {
 
 /// `image` must hold `CURSOR_SIZE * CURSOR_SIZE` pixels (`INVALID` otherwise).
 pub fn display_set_cursor(h: u32, image: &[u32], hot_x: u32, hot_y: u32) -> Result<u64> {
-    let n = (vibe_abi::display::CURSOR_SIZE * vibe_abi::display::CURSOR_SIZE) as usize;
+    let n = (mahdios_abi::display::CURSOR_SIZE * mahdios_abi::display::CURSOR_SIZE) as usize;
     if image.len() != n {
         return Err(Error::INVALID);
     }
@@ -465,7 +465,7 @@ pub fn display_set_mode(h: u32, width: u32, height: u32) -> Result<u64> {
     ))
 }
 
-pub fn input_read(h: u32, out: &mut [vibe_abi::InputEvent]) -> Result<usize> {
+pub fn input_read(h: u32, out: &mut [mahdios_abi::InputEvent]) -> Result<usize> {
     ret(raw(
         sys::INPUT_READ,
         h as u64,
@@ -478,7 +478,7 @@ pub fn input_read(h: u32, out: &mut [vibe_abi::InputEvent]) -> Result<usize> {
     .map(|v| v as usize)
 }
 
-pub fn input_devices(h: u32, out: &mut [vibe_abi::InputDeviceInfo]) -> Result<usize> {
+pub fn input_devices(h: u32, out: &mut [mahdios_abi::InputDeviceInfo]) -> Result<usize> {
     ret(raw(
         sys::INPUT_DEVICES,
         h as u64,
@@ -491,12 +491,12 @@ pub fn input_devices(h: u32, out: &mut [vibe_abi::InputDeviceInfo]) -> Result<us
     .map(|v| v as usize)
 }
 
-pub fn input_info(h: u32, out: &mut vibe_abi::InputQueueInfo) -> Result<u64> {
+pub fn input_info(h: u32, out: &mut mahdios_abi::InputQueueInfo) -> Result<u64> {
     ret(raw(
         sys::INPUT_INFO,
         h as u64,
         out as *mut _ as u64,
-        core::mem::size_of::<vibe_abi::InputQueueInfo>() as u64,
+        core::mem::size_of::<mahdios_abi::InputQueueInfo>() as u64,
         0,
         0,
         0,
@@ -518,7 +518,7 @@ pub fn socket_create(family: u16, kind: u32) -> Result<u32> {
     .map(|v| v as u32)
 }
 
-pub fn socket_bind(h: u32, addr: &vibe_abi::SockAddr) -> Result<u64> {
+pub fn socket_bind(h: u32, addr: &mahdios_abi::SockAddr) -> Result<u64> {
     ret(raw(
         sys::SOCKET_BIND,
         h as u64,
@@ -530,7 +530,7 @@ pub fn socket_bind(h: u32, addr: &vibe_abi::SockAddr) -> Result<u64> {
     ))
 }
 
-pub fn socket_connect(h: u32, addr: &vibe_abi::SockAddr, deadline: u64) -> Result<u64> {
+pub fn socket_connect(h: u32, addr: &mahdios_abi::SockAddr, deadline: u64) -> Result<u64> {
     ret(raw(
         sys::SOCKET_CONNECT,
         h as u64,
@@ -554,7 +554,7 @@ pub fn socket_listen(h: u32, backlog: u32) -> Result<u64> {
     ))
 }
 
-pub fn socket_accept(h: u32, peer: &mut vibe_abi::SockAddr, deadline: u64) -> Result<u32> {
+pub fn socket_accept(h: u32, peer: &mut mahdios_abi::SockAddr, deadline: u64) -> Result<u32> {
     ret(raw(
         sys::SOCKET_ACCEPT,
         h as u64,
@@ -593,7 +593,7 @@ pub fn socket_recv(h: u32, buf: &mut [u8], deadline: u64) -> Result<usize> {
     .map(|v| v as usize)
 }
 
-pub fn socket_sendto(h: u32, buf: &[u8], to: &vibe_abi::SockAddr, deadline: u64) -> Result<usize> {
+pub fn socket_sendto(h: u32, buf: &[u8], to: &mahdios_abi::SockAddr, deadline: u64) -> Result<usize> {
     ret(raw(
         sys::SOCKET_SENDTO,
         h as u64,
@@ -609,7 +609,7 @@ pub fn socket_sendto(h: u32, buf: &[u8], to: &vibe_abi::SockAddr, deadline: u64)
 pub fn socket_recvfrom(
     h: u32,
     buf: &mut [u8],
-    info: &mut vibe_abi::DatagramInfo,
+    info: &mut mahdios_abi::DatagramInfo,
     deadline: u64,
 ) -> Result<usize> {
     ret(raw(
@@ -628,28 +628,28 @@ pub fn socket_shutdown(h: u32, how: u32) -> Result<u64> {
     ret(raw(sys::SOCKET_SHUTDOWN, h as u64, how as u64, 0, 0, 0, 0))
 }
 
-pub fn socket_info(h: u32, out: &mut vibe_abi::SocketInfo) -> Result<u64> {
+pub fn socket_info(h: u32, out: &mut mahdios_abi::SocketInfo) -> Result<u64> {
     ret(raw(
         sys::SOCKET_INFO,
         h as u64,
         out as *mut _ as u64,
-        core::mem::size_of::<vibe_abi::SocketInfo>() as u64,
+        core::mem::size_of::<mahdios_abi::SocketInfo>() as u64,
         0,
         0,
         0,
     ))
 }
 
-pub fn net_info(out: &mut vibe_abi::NetInfo) -> Result<u64> {
+pub fn net_info(out: &mut mahdios_abi::NetInfo) -> Result<u64> {
     net_info_watched(out, 0)
 }
 
 /// `NET_INFO` clearing net watch `watch` (0: none) first.
-pub fn net_info_watched(out: &mut vibe_abi::NetInfo, watch: u32) -> Result<u64> {
+pub fn net_info_watched(out: &mut mahdios_abi::NetInfo, watch: u32) -> Result<u64> {
     ret(raw(
         sys::NET_INFO,
         out as *mut _ as u64,
-        core::mem::size_of::<vibe_abi::NetInfo>() as u64,
+        core::mem::size_of::<mahdios_abi::NetInfo>() as u64,
         watch as u64,
         0,
         0,
@@ -657,7 +657,7 @@ pub fn net_info_watched(out: &mut vibe_abi::NetInfo, watch: u32) -> Result<u64> 
     ))
 }
 
-pub fn net_sockets(out: &mut [vibe_abi::NetSocket]) -> Result<usize> {
+pub fn net_sockets(out: &mut [mahdios_abi::NetSocket]) -> Result<usize> {
     ret(raw(
         sys::NET_SOCKETS,
         out.as_mut_ptr() as u64,
@@ -674,12 +674,12 @@ pub fn net_watch() -> Result<u32> {
     ret(raw(sys::NET_WATCH, 0, 0, 0, 0, 0, 0)).map(|v| v as u32)
 }
 
-pub fn net_configure(resource: u32, cfg: &vibe_abi::NetConfig) -> Result<u64> {
+pub fn net_configure(resource: u32, cfg: &mahdios_abi::NetConfig) -> Result<u64> {
     ret(raw(
         sys::NET_CONFIGURE,
         resource as u64,
         cfg as *const _ as u64,
-        core::mem::size_of::<vibe_abi::NetConfig>() as u64,
+        core::mem::size_of::<mahdios_abi::NetConfig>() as u64,
         0,
         0,
         0,

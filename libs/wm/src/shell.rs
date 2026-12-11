@@ -9,11 +9,11 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt::Write;
 
-use vibe_gfx::{
+use mahdios_gfx::{
     draw_text, draw_text_elided, measure, BlitMode, Canvas, Color, Filter, GlyphCache, Point, Rect, Size, Surface,
     TextStyle,
 };
-use vibe_ui::{Icon, IconCache, Scale};
+use mahdios_ui::{Icon, IconCache, Scale};
 
 use crate::keymap::Layout;
 use crate::look::{Look, PANEL_H, PANEL_MARGIN};
@@ -65,7 +65,7 @@ fn baseline(st: &TextStyle<'_>, y: i32, h: i32) -> i32 {
 }
 
 fn text_centered(c: &mut Canvas<'_>, g: &mut GlyphCache, st: &TextStyle<'_>, r: Rect, s: &str) {
-    let e = vibe_gfx::elide(st, s, r.w as f32);
+    let e = mahdios_gfx::elide(st, s, r.w as f32);
     let x = r.x + ((r.w as f32 - e.width) / 2.0) as i32;
     draw_text_elided(c, g, st, Point::new(x, baseline(st, r.y, r.h)), s, r.w as f32);
 }
@@ -175,21 +175,27 @@ pub(crate) struct Panel {
     pub pressed: Option<PanelHit>,
     /// The UI scale its geometry is computed for.
     pub s: Scale,
+    /// Mahdi tiling shell: a thin full-width bar at the top instead of the floating panel.
+    pub tiling: bool,
 }
 
 const P_BTN: i32 = 38;
 
 impl Panel {
-    pub fn new(screen: Size, s: Scale) -> Panel {
-        let mut p = Panel { rect: Rect::EMPTY, cache: Surface::new(0, 0), dirty: true, part: Rect::EMPTY, tasks: Vec::new(), hover: None, pressed: None, s };
+    pub fn new(screen: Size, s: Scale, tiling: bool) -> Panel {
+        let mut p = Panel { rect: Rect::EMPTY, cache: Surface::new(0, 0), dirty: true, part: Rect::EMPTY, tasks: Vec::new(), hover: None, pressed: None, s, tiling };
         p.place(screen, s);
         p
     }
 
     pub fn place(&mut self, screen: Size, s: Scale) {
         self.s = s;
-        let (m, h) = (s.px(PANEL_MARGIN), s.px(PANEL_H));
-        self.rect = Rect::new(m, screen.h - m - h, screen.w - 2 * m, h);
+        self.rect = if self.tiling {
+            Rect::new(0, 0, screen.w, s.px(crate::look::BAR_H))
+        } else {
+            let (m, h) = (s.px(PANEL_MARGIN), s.px(PANEL_H));
+            Rect::new(m, screen.h - m - h, screen.w - 2 * m, h)
+        };
         self.dirty = true;
     }
 
@@ -197,28 +203,37 @@ impl Panel {
         self.s.px(v)
     }
 
+    /// Item button height (smaller in the tiling bar).
+    fn btn_h(&self) -> i32 {
+        if self.tiling {
+            self.px(crate::look::BAR_H - 6)
+        } else {
+            self.px(P_BTN)
+        }
+    }
+
     fn y0(&self) -> i32 {
-        (self.px(PANEL_H) - self.px(P_BTN)) / 2
+        (self.rect.h - self.btn_h()) / 2
     }
 
     pub fn launcher_btn(&self) -> Rect {
-        Rect::new(self.px(6), self.y0(), self.px(P_BTN + 4), self.px(P_BTN))
+        Rect::new(self.px(6), self.y0(), self.btn_h() + self.px(4), self.btn_h())
     }
     pub fn power_btn(&self) -> Rect {
-        let b = self.px(P_BTN);
+        let b = self.btn_h();
         Rect::new(self.rect.w - self.px(6) - b, self.y0(), b, b)
     }
     pub fn clock_rect(&self) -> Rect {
         let p = self.power_btn();
-        Rect::new(p.x - self.px(4 + 84), self.y0(), self.px(84), self.px(P_BTN))
+        Rect::new(p.x - self.px(4 + 84), self.y0(), self.px(84), self.btn_h())
     }
     pub fn layout_rect(&self) -> Rect {
         let c = self.clock_rect();
-        Rect::new(c.x - self.px(4 + 40), self.y0(), self.px(40), self.px(P_BTN))
+        Rect::new(c.x - self.px(4 + 40), self.y0(), self.px(40), self.btn_h())
     }
     pub fn status_rect(&self) -> Rect {
         let l = self.layout_rect();
-        Rect::new(l.x - self.px(4 + 64), self.y0(), self.px(64), self.px(P_BTN))
+        Rect::new(l.x - self.px(4 + 64), self.y0(), self.px(64), self.btn_h())
     }
 
     /// What an item draws into (panel-local): its rect, `None` for the bare bar.
@@ -356,7 +371,8 @@ pub(crate) fn render_panel(p: &mut Panel, st: &PanelState<'_>, look: &Look, g: &
     }
     icons.draw_centered(&mut c, Icon::Grid, lb, px(20), colors.accent);
     // Separator between launcher and tasks.
-    c.fill_rect(Rect::new(lb.right() + px(5), px(14), l, px(PANEL_H - 28)), look.border);
+    let sep_h = if look.tiling { p.rect.h - px(16) } else { px(PANEL_H - 28) };
+    c.fill_rect(Rect::new(lb.right() + px(5), (p.rect.h - sep_h) / 2, l, sep_h), look.border);
     // Taskbar.
     for (id, r) in &tasks {
         let Some(w) = st.wins.iter().find(|w| w.id == *id) else { continue };
@@ -409,10 +425,15 @@ pub(crate) fn render_panel(p: &mut Panel, st: &PanelState<'_>, look: &Look, g: &
     let (l1, l2) = st.clock.lines();
     let s1 = style(look, 14.5, colors.text);
     let s2 = style(look, 11.0, colors.text_dim);
-    let top = Rect::new(cr.x, cr.y + px(2), cr.w, px(19));
-    let bot = Rect::new(cr.x, cr.y + px(19), cr.w, px(16));
-    text_centered(&mut c, g, &s1, top, l1.as_str());
-    text_centered(&mut c, g, &s2, bot, l2.as_str());
+    if look.tiling {
+        // One line fits into the thin bar.
+        text_centered(&mut c, g, &s1, cr, l1.as_str());
+    } else {
+        let top = Rect::new(cr.x, cr.y + px(2), cr.w, px(19));
+        let bot = Rect::new(cr.x, cr.y + px(19), cr.w, px(16));
+        text_centered(&mut c, g, &s1, top, l1.as_str());
+        text_centered(&mut c, g, &s2, bot, l2.as_str());
+    }
     // Power / quick settings.
     if let Some(bg) = bg_for(PanelHit::Power, st.menu_open) {
         c.fill_rounded_rect(pw, pxf(11.0), bg);
@@ -636,7 +657,7 @@ pub(crate) fn render_launcher(l: &mut Launcher, apps: &[AppEntry], look: &Look, 
     c.fill_circle(avatar.x as f32 + ar, avatar.y as f32 + ar, ar, colors.accent);
     icons.draw_centered(&mut c, Icon::User, avatar, px(18), colors.on_accent);
     let n1 = style(look, 14.0, colors.text);
-    draw_text(&mut c, g, &n1, Point::new(avatar.right() + px(10), fy + px(26)), "vibeOS");
+    draw_text(&mut c, g, &n1, Point::new(avatar.right() + px(10), fy + px(26)), "MahdiOS");
     draw_text(&mut c, g, &style(look, 11.5, colors.text_dim), Point::new(avatar.right() + px(10), fy + px(43)), "Lagoon desktop");
     if hover == Some(LauncherHit::Power) {
         c.fill_rounded_rect(power, pxf(10.0), look.btn_hover);
@@ -801,7 +822,7 @@ pub(crate) fn render_menu(m: &mut Menu, st: &MenuState, look: &Look, g: &mut Gly
             _ => None,
         };
         if let Some(on) = toggle {
-            // A miniature switch, matching vibe-ui's.
+            // A miniature switch, matching mahdios-ui's.
             let (tw, th) = (px(32), px(18));
             let t = Rect::new(r.right() - px(10) - tw, r.y + (r.h - th) / 2, tw, th);
             let half = th / 2;

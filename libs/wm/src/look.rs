@@ -1,17 +1,19 @@
 //! The desktop's look: colours and metrics of window frames, panel and overlays (derived
-//! from the vibe-ui "Lagoon" theme), the procedural wallpaper, and small geometry helpers.
+//! from the mahdios-ui "Lagoon" theme), the procedural wallpaper, and small geometry helpers.
 
-use vibe_gfx::{Canvas, Color, GradientStop, LinearGradient, Path, Point, Rect, Size, Surface};
-use vibe_ui::{Fonts, Scale, Theme};
+use mahdios_gfx::{Canvas, Color, GradientStop, LinearGradient, Path, Point, Rect, Size, Surface};
+use mahdios_ui::{Fonts, Scale, Theme};
 
 /// Colours and metrics of everything the compositor draws itself.
 #[derive(Clone, Copy)]
 pub(crate) struct Look {
-    /// The vibe-ui theme at the desktop's scale.
+    /// The mahdios-ui theme at the desktop's scale.
     pub ui: Theme,
     pub dark: bool,
     /// The UI scale every metric here is computed for.
     pub s: Scale,
+    /// Mahdi tiling shell (thin top bar, auto-tiling) instead of the floating panel.
+    pub tiling: bool,
     /// Title bar height.
     pub title_h: i32,
     /// Window corner radius (normal state).
@@ -51,15 +53,19 @@ pub(crate) const SHADOW_BLUR_IDLE: i32 = 18;
 pub(crate) const SHADOW_OFF_IDLE: i32 = 6;
 /// How far any window shadow can reach beyond the frame (for damage), plus slack.
 pub(crate) const SHADOW_REACH: i32 = SHADOW_BLUR_FOCUS + SHADOW_OFF_FOCUS + 2;
-/// Panel: floating bar at the bottom.
+/// Panel: floating bar at the bottom (floating shell).
 pub(crate) const PANEL_H: i32 = 48;
 pub(crate) const PANEL_MARGIN: i32 = 8;
 pub(crate) const PANEL_RADIUS: i32 = 14;
 /// Screen space reserved at the bottom for the panel.
 pub(crate) const PANEL_RESERVE: i32 = PANEL_H + 2 * PANEL_MARGIN;
+/// Mahdi tiling shell: the thin bar at the top of the screen.
+pub(crate) const BAR_H: i32 = 34;
+/// Mahdi tiling: gap between tiled windows and the screen edges.
+pub(crate) const TILING_GAP: i32 = 6;
 
 impl Look {
-    pub fn new(fonts: Fonts, dark: bool, s: Scale) -> Look {
+    pub fn new(fonts: Fonts, dark: bool, s: Scale, tiling: bool) -> Look {
         let ui = if dark { Theme::dark(fonts) } else { Theme::light(fonts) }.scaled(s);
         let c = &ui.colors;
         let (title_h, radius, line, reach) = (s.px(TITLE_H), s.px(RADIUS), s.line(), s.px(SHADOW_REACH));
@@ -68,6 +74,7 @@ impl Look {
                 ui,
                 dark,
                 s,
+                tiling,
                 title_h,
                 radius,
                 line,
@@ -95,6 +102,7 @@ impl Look {
                 ui,
                 dark,
                 s,
+                tiling,
                 title_h,
                 radius,
                 line,
@@ -132,9 +140,22 @@ impl Look {
         self.s.pxf(v)
     }
 
-    /// Screen space reserved at the bottom for the panel.
+    /// Screen space the shell reserves: above (tiling bar) and below (floating panel).
     pub fn panel_reserve(&self) -> i32 {
-        self.px(PANEL_RESERVE)
+        if self.tiling {
+            self.px(BAR_H)
+        } else {
+            self.px(PANEL_RESERVE)
+        }
+    }
+
+    /// Pixels reserved above the work area (the tiling bar), 0 in the floating shell.
+    pub fn top_reserve(&self) -> i32 {
+        if self.tiling {
+            self.px(BAR_H)
+        } else {
+            0
+        }
     }
 }
 
@@ -235,7 +256,7 @@ fn glow(s: &mut Surface<'_>, cx: f32, cy: f32, rx: f32, ry: f32, color: Color) {
             let v = (1.0 - (dx2 + dy2)).max(0.0);
             // Smooth bell: v² · (3 − 2v) keeps the rim invisible.
             let a = v * v * (3.0 - 2.0 * v);
-            *d = vibe_gfx::blend_over(*d, color.fade((a * 255.0) as u8).0);
+            *d = mahdios_gfx::blend_over(*d, color.fade((a * 255.0) as u8).0);
         }
     }
 }

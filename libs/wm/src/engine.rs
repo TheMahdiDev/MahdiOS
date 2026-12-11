@@ -4,9 +4,9 @@ use alloc::collections::VecDeque;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use vibe_gfx::{Canvas, GlyphCache, Point, Rect, Region, ShadowCache, Size, Surface};
-use vibe_proto::{Event, Request};
-use vibe_ui::{Fonts, IconCache, Scale};
+use mahdios_gfx::{Canvas, GlyphCache, Point, Rect, Region, ShadowCache, Size, Surface};
+use mahdios_proto::{Event, Request};
+use mahdios_ui::{Fonts, IconCache, Scale};
 
 use crate::cursor::{CursorImage, CursorKind, CursorSet};
 use crate::keymap::{Keyboard, Layout};
@@ -36,7 +36,7 @@ pub(crate) struct Client {
     pub id: ClientId,
     pub greeted: bool,
     pub name: String,
-    pub icon: vibe_ui::Icon,
+    pub icon: mahdios_ui::Icon,
     pub windows: u32,
     pub queued: u32,
     pub errors: u32,
@@ -118,6 +118,11 @@ pub struct Engine {
     pub(crate) switcher: Switcher,
     pub(crate) clipboard: String,
 
+    /// Mahdi tiling: the master column's share of the work-area width (0.25..=0.75).
+    pub(crate) master_ratio: f32,
+    /// Next tiling rank handed out (creation order of tiled windows).
+    pub(crate) next_tile_rank: u32,
+
     pub(crate) now: u64,
     /// Panel visibility at the last frame (it hides under a top fullscreen window).
     pub(crate) panel_was_hidden: bool,
@@ -152,8 +157,8 @@ pub struct WindowInfo {
 }
 
 /// The screen size as a protocol resolution.
-pub(crate) fn res_of(s: Size) -> vibe_proto::Resolution {
-    vibe_proto::Resolution::new(s.w.clamp(0, u16::MAX as i32) as u16, s.h.clamp(0, u16::MAX as i32) as u16)
+pub(crate) fn res_of(s: Size) -> mahdios_proto::Resolution {
+    mahdios_proto::Resolution::new(s.w.clamp(0, u16::MAX as i32) as u16, s.h.clamp(0, u16::MAX as i32) as u16)
 }
 
 /// Glyph cache budget: 512 KiB at 100 %, growing with the glyph area (scale²).
@@ -191,11 +196,11 @@ fn corner_mask(r: i32) -> Vec<u8> {
 
 impl Engine {
     /// Creates the engine for a screen of `cfg.screen` pixels. `fonts` are the desktop fonts
-    /// (as for vibe-ui). Renders the wallpaper and rasterizes the cursors (a few ms).
+    /// (as for mahdios-ui). Renders the wallpaper and rasterizes the cursors (a few ms).
     pub fn new(cfg: Config, fonts: Fonts) -> Engine {
-        let screen = Size::new(cfg.screen.w.clamp(64, vibe_gfx::MAX_DIM), cfg.screen.h.clamp(64, vibe_gfx::MAX_DIM));
-        let scale = Scale::new(vibe_proto::clamp_scale(res_of(screen), cfg.scale)).unwrap_or(Scale::ONE);
-        let look = Look::new(fonts, cfg.dark, scale);
+        let screen = Size::new(cfg.screen.w.clamp(64, mahdios_gfx::MAX_DIM), cfg.screen.h.clamp(64, mahdios_gfx::MAX_DIM));
+        let scale = Scale::new(mahdios_proto::clamp_scale(res_of(screen), cfg.scale)).unwrap_or(Scale::ONE);
+        let look = Look::new(fonts, cfg.dark, scale, cfg.tiling);
         let corner_r = look.radius - look.line;
         let mut kbd = Keyboard::new(cfg.layout);
         kbd.repeat_delay = cfg.repeat_delay_ms;
@@ -242,11 +247,13 @@ impl Engine {
             status: Status::default(),
             wall_offset: None,
             clock_face: ClockFace::Uptime(0),
-            panel: Panel::new(screen, scale),
+            panel: Panel::new(screen, scale, cfg.tiling),
             launcher: Launcher::new(),
             menu: Menu::new(),
             switcher: Switcher::new(),
             clipboard: String::new(),
+            master_ratio: 0.6,
+            next_tile_rank: 0,
             now: 0,
             panel_was_hidden: false,
             damage: Region::new(),
@@ -255,7 +262,7 @@ impl Engine {
             actions: VecDeque::new(),
             stats: Stats::default(),
         };
-        e.launcher.place(e.panel.rect, scale);
+        e.place_launcher();
         let apps = core::mem::take(&mut e.apps);
         e.launcher.filter(&apps);
         e.apps = apps;
@@ -271,9 +278,11 @@ impl Engine {
         self.screen
     }
 
-    /// The area windows maximize into (the screen minus the panel).
+    /// The area windows maximize into (the screen minus the shell bars).
     pub fn work_area(&self) -> Rect {
-        Rect::new(0, 0, self.screen.w, self.screen.h - self.look.panel_reserve())
+        let top = self.look.top_reserve();
+        let bottom = if self.look.tiling { 0 } else { self.look.panel_reserve() };
+        Rect::new(0, top, self.screen.w, self.screen.h - top - bottom)
     }
 
     /// The UI scale.
@@ -282,16 +291,16 @@ impl Engine {
     }
 
     /// Changes the UI scale (lowered to the largest one allowed on this screen, see
-    /// [`vibe_proto::scale_allowed`]): rebuilds the look, cursors and shell, keeps every
+    /// [`mahdios_proto::scale_allowed`]): rebuilds the look, cursors and shell, keeps every
     /// normal window's logical size and relative position (re-fitting maximized, tiled and
     /// fullscreen ones), rescales size limits, configures every window and tells clients.
     pub fn set_scale(&mut self, scale: Scale) {
-        let scale = Scale::new(vibe_proto::clamp_scale(res_of(self.screen), scale.percent())).unwrap_or(Scale::ONE);
+        let scale = Scale::new(mahdios_proto::clamp_scale(res_of(self.screen), scale.percent())).unwrap_or(Scale::ONE);
         let old = self.look.s;
         if scale == old {
             return;
         }
-        self.look = Look::new(self.fonts, self.look.dark, scale);
+        self.look = Look::new(self.fonts, self.look.dark, scale, self.look.tiling);
         self.corner_r = self.look.radius - self.look.line;
         self.corner = corner_mask(self.corner_r);
         self.glyphs = GlyphCache::new(glyph_budget(scale));
@@ -300,7 +309,7 @@ impl Engine {
         self.cursors = CursorSet::new(cursor_px(self.cursor_base, scale));
         self.cursor_changed = true;
         self.panel.place(self.screen, scale);
-        self.launcher.place(self.panel.rect, scale);
+        self.place_launcher();
         self.launcher.dirty = true;
         self.menu.open = false;
         self.menu.dirty = true;
@@ -367,10 +376,10 @@ impl Engine {
         self.resize_screen(size);
         if self.screen != before.0 {
             let r = res_of(self.screen);
-            self.actions.push_back(HostAction::SettingChanged { setting: vibe_proto::Setting::Resolution { w: r.width, h: r.height } });
+            self.actions.push_back(HostAction::SettingChanged { setting: mahdios_proto::Setting::Resolution { w: r.width, h: r.height } });
         }
         if self.look.s != before.1 {
-            self.actions.push_back(HostAction::SettingChanged { setting: vibe_proto::Setting::Scale(self.look.s.percent()) });
+            self.actions.push_back(HostAction::SettingChanged { setting: mahdios_proto::Setting::Scale(self.look.s.percent()) });
         }
         self.broadcast_settings();
     }
@@ -378,19 +387,19 @@ impl Engine {
     /// Changes the screen size (mode change): re-renders the wallpaper, re-fits maximized,
     /// tiled and fullscreen windows, keeps the others reachable, repaints everything.
     pub fn resize_screen(&mut self, size: Size) {
-        let size = Size::new(size.w.clamp(64, vibe_gfx::MAX_DIM), size.h.clamp(64, vibe_gfx::MAX_DIM));
+        let size = Size::new(size.w.clamp(64, mahdios_gfx::MAX_DIM), size.h.clamp(64, mahdios_gfx::MAX_DIM));
         if size == self.screen {
             return;
         }
         self.screen = size;
         self.wallpaper = wallpaper(size, self.look.dark);
-        let s = Scale::new(vibe_proto::clamp_scale(res_of(size), self.look.s.percent())).unwrap_or(Scale::ONE);
+        let s = Scale::new(mahdios_proto::clamp_scale(res_of(size), self.look.s.percent())).unwrap_or(Scale::ONE);
         if s != self.look.s {
             // The new screen is too small for the scale: lower it first (it re-lays out).
             self.set_scale(s);
         }
         self.panel.place(size, self.look.s);
-        self.launcher.place(self.panel.rect, self.look.s);
+        self.place_launcher();
         self.launcher.dirty = true;
         self.menu.open = false;
         self.switcher.open = false;
@@ -424,7 +433,7 @@ impl Engine {
         if dark == self.look.dark {
             return;
         }
-        self.look = Look::new(self.fonts, dark, self.look.s);
+        self.look = Look::new(self.fonts, dark, self.look.s, self.look.tiling);
         self.wallpaper = wallpaper(self.screen, dark);
         for w in &mut self.wins {
             w.title_dirty = true;
@@ -516,8 +525,8 @@ impl Engine {
     }
 
     /// The current desktop settings.
-    pub fn settings(&self) -> vibe_proto::Settings {
-        vibe_proto::Settings {
+    pub fn settings(&self) -> mahdios_proto::Settings {
+        mahdios_proto::Settings {
             dark: self.look.dark,
             layout: String::from(self.kbd.layout().code()),
             tz_minutes: self.tz_minutes,
@@ -533,8 +542,8 @@ impl Engine {
     /// Validates and applies a setting as a change made by the user (or a client): returns
     /// false (nothing changed) for an invalid value. A real change emits
     /// [`HostAction::SettingChanged`] for the host to persist.
-    pub fn change_setting(&mut self, s: vibe_proto::Setting) -> bool {
-        use vibe_proto::Setting;
+    pub fn change_setting(&mut self, s: mahdios_proto::Setting) -> bool {
+        use mahdios_proto::Setting;
         let changed = match &s {
             Setting::Dark(v) => {
                 let c = *v != self.look.dark;
@@ -548,7 +557,7 @@ impl Engine {
                 c
             }
             Setting::TzMinutes(m) => {
-                if !(vibe_proto::TZ_MIN_MINUTES..=vibe_proto::TZ_MAX_MINUTES).contains(m) {
+                if !(mahdios_proto::TZ_MIN_MINUTES..=mahdios_proto::TZ_MAX_MINUTES).contains(m) {
                     return false;
                 }
                 let c = *m != self.tz_minutes;
@@ -566,14 +575,14 @@ impl Engine {
                 c
             }
             Setting::Scale(v) => {
-                let Some(k) = Scale::new(*v).filter(|_| vibe_proto::scale_allowed(res_of(self.screen), *v)) else { return false };
+                let Some(k) = Scale::new(*v).filter(|_| mahdios_proto::scale_allowed(res_of(self.screen), *v)) else { return false };
                 let c = k != self.look.s;
                 self.set_scale(k);
                 c
             }
             Setting::Resolution { w, h } => {
-                let r = vibe_proto::Resolution::new(*w, *h);
-                if !vibe_proto::resolution_allowed(r, res_of(self.screen), res_of(self.boot_screen)) {
+                let r = mahdios_proto::Resolution::new(*w, *h);
+                if !mahdios_proto::resolution_allowed(r, res_of(self.screen), res_of(self.boot_screen)) {
                     return false;
                 }
                 if self.fixed_resolution && r != res_of(self.screen) {
@@ -610,14 +619,14 @@ impl Engine {
     }
 
     /// Sends `settings` in the event the client subscribed with.
-    pub(crate) fn send_settings(&mut self, client: ClientId, settings: vibe_proto::Settings) {
+    pub(crate) fn send_settings(&mut self, client: ClientId, settings: mahdios_proto::Settings) {
         let full = self.clients.iter().any(|c| c.id == client && c.settings_sub >= 2);
         let ev = if full {
             Event::FullSettings { settings }
         } else {
             // Exactly what a version-1 client decodes: the newer fields at their defaults.
-            let d = vibe_proto::Settings::default();
-            Event::Settings { settings: vibe_proto::Settings { scale: d.scale, resolution: d.resolution, boot_resolution: d.boot_resolution, ..settings } }
+            let d = mahdios_proto::Settings::default();
+            Event::Settings { settings: mahdios_proto::Settings { scale: d.scale, resolution: d.resolution, boot_resolution: d.boot_resolution, ..settings } }
         };
         self.send(client, ev);
     }
@@ -896,12 +905,12 @@ impl Engine {
         }
         let id = ClientId(self.next_client);
         self.next_client = self.next_client.wrapping_add(1).max(1);
-        self.clients.push(Client { id, greeted: false, name: String::new(), icon: vibe_ui::Icon::Grid, windows: 0, queued: 0, errors: 0, settings_sub: 0 });
+        self.clients.push(Client { id, greeted: false, name: String::new(), icon: mahdios_ui::Icon::Grid, windows: 0, queued: 0, errors: 0, settings_sub: 0 });
         Some(id)
     }
 
     /// Decodes and handles one message from a client. A message that does not decode is
-    /// answered with [`vibe_proto::Event::Error`] and counted; too many errors queue
+    /// answered with [`mahdios_proto::Event::Error`] and counted; too many errors queue
     /// [`HostAction::Disconnect`]. See [`Engine::client_request`] for buffers.
     pub fn client_message(&mut self, now: u64, client: ClientId, bytes: &[u8], handles: &[u32], mem: &dyn ClientMemory) {
         match Request::decode(bytes, handles) {
@@ -911,7 +920,7 @@ impl Engine {
                 for &h in handles {
                     self.actions.push_back(HostAction::ReleaseBuffer { client, buffer: h });
                 }
-                self.protocol_error(client, vibe_proto::ErrorCode::Malformed, 0);
+                self.protocol_error(client, mahdios_proto::ErrorCode::Malformed, 0);
             }
         }
     }

@@ -3,9 +3,9 @@
 
 use alloc::string::String;
 
-use vibe_gfx::{blend_over, Rect, Size, Surface};
-use vibe_proto::{ErrorCode, Event, Request, WindowFlags, WindowKind, MAX_CLIPBOARD, NO_ICON};
-use vibe_ui::Icon;
+use mahdios_gfx::{blend_over, Rect, Size, Surface};
+use mahdios_proto::{ErrorCode, Event, Request, WindowFlags, WindowKind, MAX_CLIPBOARD, NO_ICON};
+use mahdios_ui::Icon;
 
 use crate::engine::{Engine, Grab};
 use crate::window::{Buffer, Mode, Window};
@@ -65,7 +65,7 @@ impl Engine {
         if !self.clients[ci].greeted {
             match req {
                 Request::Hello { version, app_name, icon } => {
-                    if version != vibe_proto::VERSION {
+                    if version != mahdios_proto::VERSION {
                         self.send(client, Event::Error { code: ErrorCode::Version, window: 0 });
                         self.actions.push_back(HostAction::Disconnect { client });
                         return;
@@ -75,7 +75,7 @@ impl Engine {
                     c.name = app_name;
                     c.icon = if icon == NO_ICON { Icon::Grid } else { Icon::ALL.get(icon as usize).copied().unwrap_or(Icon::Grid) };
                     let (w, h, dark) = (self.screen.w as u32, self.screen.h as u32, self.look.dark);
-                    self.send(client, Event::Welcome { version: vibe_proto::VERSION, screen_width: w, screen_height: h, dark });
+                    self.send(client, Event::Welcome { version: mahdios_proto::VERSION, screen_width: w, screen_height: h, dark });
                 }
                 other => {
                     if let Request::AttachBuffer { buffer, .. } = other {
@@ -195,7 +195,7 @@ impl Engine {
                     let f = self.wins[i].frame;
                     let p = self.pointer;
                     self.pointer_leave();
-                    self.grab = Grab::Move { win: id, off: vibe_gfx::Point::new(p.x - f.x, p.y - f.y), start: p, moved: true };
+                    self.grab = Grab::Move { win: id, off: mahdios_gfx::Point::new(p.x - f.x, p.y - f.y), start: p, moved: true };
                 }
             }
             Request::StartResize { window, edges } => {
@@ -277,7 +277,7 @@ impl Engine {
             buffer: None,
             full_copy: true,
             pixels: Surface::new(0, 0),
-            cursor: vibe_proto::CursorShape::Default,
+            cursor: mahdios_proto::CursorShape::Default,
             sent_size: Size::new(0, 0),
             sent_states: 0,
             configure_wait: false,
@@ -298,6 +298,7 @@ impl Engine {
             snap_dirty: true,
             dying: false,
             seq,
+            tile_rank: 0,
         };
         let want = w.clamp_content(Size::new(dim(s[0]), dim(s[1])));
         let frame = self.place(want, kind, parent, flags.has(WindowFlags::CENTERED));
@@ -315,7 +316,7 @@ impl Engine {
             return self.protocol_error(client, ErrorCode::BadWindow, window);
         };
         let max = crate::MAX_WINDOW_DIM as u32;
-        let ok_dims = (1..=max).contains(&width) && (1..=max).contains(&height) && stride >= width && stride <= vibe_gfx::MAX_DIM as u32;
+        let ok_dims = (1..=max).contains(&width) && (1..=max).contains(&height) && stride >= width && stride <= mahdios_gfx::MAX_DIM as u32;
         let budget_ok = ok_dims && {
             let others = self.client_pixels(client) - self.wins[i].pixels.pixels().len();
             others + (width as usize * height as usize) <= crate::MAX_CLIENT_PIXELS
@@ -333,7 +334,7 @@ impl Engine {
         self.wins[i].full_copy = true;
     }
 
-    fn commit(&mut self, client: ClientId, window: u32, rects: &[vibe_proto::Rect], mem: &dyn ClientMemory) {
+    fn commit(&mut self, client: ClientId, window: u32, rects: &[mahdios_proto::Rect], mem: &dyn ClientMemory) {
         let Some(i) = self.idx_of(client, window) else {
             return self.protocol_error(client, ErrorCode::BadWindow, window);
         };
@@ -376,11 +377,11 @@ impl Engine {
             true
         };
         let mut ok = true;
-        let mut screen_damage = vibe_gfx::Region::new();
+        let mut screen_damage = mahdios_gfx::Region::new();
         if full {
             ok = copy(bounds, &mut self.wins[i]);
             // A new size also uncovers (or covers) background: repaint the whole content.
-            screen_damage.add(if resized { Rect::new(0, 0, vibe_gfx::MAX_DIM, vibe_gfx::MAX_DIM) } else { bounds });
+            screen_damage.add(if resized { Rect::new(0, 0, mahdios_gfx::MAX_DIM, mahdios_gfx::MAX_DIM) } else { bounds });
             self.stats.copied += bounds.area();
         } else {
             for r in rects {

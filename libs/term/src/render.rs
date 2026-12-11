@@ -10,7 +10,7 @@
 
 use alloc::vec::Vec;
 
-use vibe_gfx::{
+use mahdios_gfx::{
     Canvas, Color, Font, GlyphCache, Path, Point, Rasterizer, Rect, Region, Size, TextStyle,
     Transform, draw_glyph,
 };

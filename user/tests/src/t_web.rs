@@ -13,14 +13,14 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use vibe_rt::abi::signals;
-use vibe_rt::channel::Channel;
-use vibe_rt::handle::{wait_item, wait_many};
-use vibe_rt::process::{Command, Process};
-use vibe_rt::session::capture;
-use vibe_rt::time::{Duration, Instant};
-use vibe_rt::tty::{Control, Notice, WinSize};
-use vibe_rt::{Error, fs, net, println, random, sysinfo};
+use mahdios_rt::abi::signals;
+use mahdios_rt::channel::Channel;
+use mahdios_rt::handle::{wait_item, wait_many};
+use mahdios_rt::process::{Command, Process};
+use mahdios_rt::session::capture;
+use mahdios_rt::time::{Duration, Instant};
+use mahdios_rt::tty::{Control, Notice, WinSize};
+use mahdios_rt::{Error, fs, net, println, random, sysinfo};
 
 use crate::{Test, check, check_eq};
 
@@ -241,7 +241,7 @@ fn soup_and_types() {
     );
     let (code, out) = sh(&format!("web --allow-private {base}/web/json"));
     check!(
-        code == 0 && out == "{\"name\": \"vibe\", \"list\": [1, 2]}\n",
+        code == 0 && out == "{\"name\": \"mahdi\", \"list\": [1, 2]}\n",
         "{code} {out:?}"
     );
     let (code, out) = sh(&format!("web --allow-private {base}/big"));

@@ -1,4 +1,4 @@
-//! Interactive support: the line editor on the shell's streams, the `vibe_rt::tty` control
+//! Interactive support: the line editor on the shell's streams, the `mahdios_rt::tty` control
 //! channel (window size, Ctrl-C), Tab completion, and waiting for foreground programs.
 //!
 //! The line editor runs in every interactive mode (it only echoes plain text unless the line
@@ -6,7 +6,7 @@
 //! Modes:
 //! * **terminal** (a control channel came with the streams — the GUI terminal, the serial
 //!   console's session): window size from WINSIZE, Ctrl-C as INTERRUPT notices, applied to
-//!   the foreground programs by the rule of `vibe_rt::session`; colours and the window
+//!   the foreground programs by the rule of `mahdios_rt::session`; colours and the window
 //!   title unless `TERM=dumb`;
 //! * otherwise (tests over channels): plain text only, 80 columns assumed, Ctrl-C as the
 //!   `0x03` byte, foreground programs get an empty input.
@@ -23,16 +23,16 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use vibe_rt::Error;
-use vibe_rt::abi::WaitItem;
-use vibe_rt::abi::{limits, obj, signals};
-use vibe_rt::env;
-use vibe_rt::fs::{self, path};
-use vibe_rt::handle::{wait_item, wait_many};
-use vibe_rt::lineedit::{Complete, Editor, Event, NoComplete};
-use vibe_rt::session::{Child, Interrupted};
-use vibe_rt::time::{Duration, Instant};
-use vibe_rt::tty::{Control, Notice, WinSize};
+use mahdios_rt::Error;
+use mahdios_rt::abi::WaitItem;
+use mahdios_rt::abi::{limits, obj, signals};
+use mahdios_rt::env;
+use mahdios_rt::fs::{self, path};
+use mahdios_rt::handle::{wait_item, wait_many};
+use mahdios_rt::lineedit::{Complete, Editor, Event, NoComplete};
+use mahdios_rt::session::{Child, Interrupted};
+use mahdios_rt::time::{Duration, Instant};
+use mahdios_rt::tty::{Control, Notice, WinSize};
 
 use sh::syntax;
 
@@ -180,9 +180,9 @@ impl Shell {
 
     fn prompt(&self, cwd: &str) -> String {
         if self.term.color {
-            alloc::format!("\x1b[1;32mvibe\x1b[0m:\x1b[1;34m{cwd}\x1b[0m$ ")
+            alloc::format!("\x1b[1;32mmahdi\x1b[0m:\x1b[1;34m{cwd}\x1b[0m$ ")
         } else {
-            alloc::format!("vibe:{cwd}$ ")
+            alloc::format!("mahdi:{cwd}$ ")
         }
     }
 
@@ -309,7 +309,7 @@ impl Shell {
                     self.pending.extend_from_slice(&b[..k]);
                     return Input::Bytes;
                 }
-                Err(vibe_rt::Error::SHOULD_WAIT) => {}
+                Err(mahdios_rt::Error::SHOULD_WAIT) => {}
                 Err(_) => return Input::Eof,
             }
             let mut items = [
@@ -508,7 +508,7 @@ impl Shell {
                 }
             }
             if items.is_empty() {
-                vibe_rt::time::sleep_until(deadline);
+                mahdios_rt::time::sleep_until(deadline);
                 return true;
             }
             let r = wait_many(&mut items, Some(deadline));
@@ -520,7 +520,7 @@ impl Shell {
             }
             if r.is_err() || Instant::now() >= deadline {
                 if r.is_err_and(|e| e != Error::TIMED_OUT) {
-                    vibe_rt::time::sleep_until(deadline);
+                    mahdios_rt::time::sleep_until(deadline);
                 }
                 return true;
             }
@@ -575,7 +575,7 @@ impl Shell {
                 }
             }
             if wait_many(&mut items, None).is_err() {
-                vibe_rt::time::sleep(vibe_rt::time::Duration::from_millis(10));
+                mahdios_rt::time::sleep(mahdios_rt::time::Duration::from_millis(10));
                 continue;
             }
             for s in self.sinks.iter_mut() {

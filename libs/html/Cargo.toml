@@ -1,7 +1,7 @@
 [package]
-name = "vibe-html"
+name = "mahdios-html"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-vibe-http = { workspace = true }
+mahdios-http = { workspace = true }

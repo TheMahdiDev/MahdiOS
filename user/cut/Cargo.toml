@@ -9,5 +9,5 @@ test = false
 bench = false
 
 [dependencies]
-vibe-rt = { workspace = true }
-vibe-text = { workspace = true }
+mahdios-rt = { workspace = true }
+mahdios-text = { workspace = true }

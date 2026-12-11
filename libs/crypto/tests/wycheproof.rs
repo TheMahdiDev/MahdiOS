@@ -14,15 +14,15 @@
 mod common;
 
 use common::{Json, wycheproof};
-use vibe_crypto::Error;
-use vibe_crypto::aead::ChaCha20Poly1305;
-use vibe_crypto::cipher::{ChaCha20, ChaCha20Legacy};
-use vibe_crypto::curve25519::{EdwardsPoint, Scalar};
-use vibe_crypto::ed25519::{Signature, VerifyingKey};
-use vibe_crypto::hash::{Hash, Sha256, Sha384, Sha512};
-use vibe_crypto::kdf::Hkdf;
-use vibe_crypto::mac::Hmac;
-use vibe_crypto::x25519::{self, PublicKey, SecretKey};
+use mahdios_crypto::Error;
+use mahdios_crypto::aead::ChaCha20Poly1305;
+use mahdios_crypto::cipher::{ChaCha20, ChaCha20Legacy};
+use mahdios_crypto::curve25519::{EdwardsPoint, Scalar};
+use mahdios_crypto::ed25519::{Signature, VerifyingKey};
+use mahdios_crypto::hash::{Hash, Sha256, Sha384, Sha512};
+use mahdios_crypto::kdf::Hkdf;
+use mahdios_crypto::mac::Hmac;
+use mahdios_crypto::x25519::{self, PublicKey, SecretKey};
 
 fn result(t: &Json) -> &str {
     t.at("result").str()

@@ -14,15 +14,15 @@ use files_core::listing::{Col, Entry, Listing, Sort};
 use files_core::names;
 use files_core::path::{file_name, is_within, join, parent, resolve};
 use files_core::plan::{self, Choice, Mode, PlanError, Source, Step};
-use vibe_app::Context;
-use vibe_app::dialogs::{DialogMsg, Dialogs, MessageBox};
-use vibe_rt::channel::Channel;
-use vibe_rt::error::Error;
-use vibe_rt::fs::{self, File};
-use vibe_rt::println;
-use vibe_rt::process::Command;
-use vibe_rt::time::Instant;
-use vibe_ui::*;
+use mahdios_app::Context;
+use mahdios_app::dialogs::{DialogMsg, Dialogs, MessageBox};
+use mahdios_rt::channel::Channel;
+use mahdios_rt::error::Error;
+use mahdios_rt::fs::{self, File};
+use mahdios_rt::println;
+use mahdios_rt::process::Command;
+use mahdios_rt::time::Instant;
+use mahdios_ui::*;
 
 use crate::errors;
 use crate::jobs::{self, Job, LoadState, SizeState, Waker};
@@ -82,7 +82,7 @@ pub enum Msg {
     ShowOpBar(u32),
     DismissInfo,
     CloseRequested,
-    /// Events of the shared dialogs (`vibe_app::dialogs`).
+    /// Events of the shared dialogs (`mahdios_app::dialogs`).
     Dialog(DialogMsg),
     DeleteAnswer(Option<usize>),
     /// Desktop time zone and 12/24-hour clock changed.
@@ -221,7 +221,7 @@ fn dir_stamp(path: &str) -> (u64, u64) {
 
 /// Local time zone from the kernel command line (`tz=<minutes>`, as the desktop uses).
 fn tz_minutes() -> i32 {
-    let cmd = vibe_rt::sysinfo::cmdline().unwrap_or_default();
+    let cmd = mahdios_rt::sysinfo::cmdline().unwrap_or_default();
     for a in cmd.split_whitespace() {
         if let Some(v) = a.strip_prefix("tz=")
             && let Ok(m) = v.parse::<i32>()
@@ -236,7 +236,7 @@ fn tz_minutes() -> i32 {
 impl Files {
     pub fn new(ui: &mut Ui<Msg>, cx: &Context<Msg>, start: Option<String>, home: bool) -> Files {
         let (rx, waker) = jobs::wake_channel().expect("files: wake channel");
-        let clock = Clock::new(vibe_rt::time::wall_clock_ns().unwrap_or(0), tz_minutes());
+        let clock = Clock::new(mahdios_rt::time::wall_clock_ns().unwrap_or(0), tz_minutes());
         let data = fs::metadata("/data").is_ok_and(|m| m.is_dir());
         let mut w = W::default();
         view::build(
@@ -270,7 +270,7 @@ impl Files {
             loaded_at: 0,
         };
         if cx
-            .watch(&f.rx, vibe_rt::abi::signals::READABLE, |_| Msg::Wake)
+            .watch(&f.rx, mahdios_rt::abi::signals::READABLE, |_| Msg::Wake)
             .is_err()
         {
             println!("files: cannot watch the worker channel");
@@ -288,7 +288,7 @@ impl Files {
             Some(p) => {
                 // A relative path is taken from the working directory, like every
                 // command-line program does (`files home` typed in `/data`).
-                let p = resolve(&vibe_rt::env::current_dir(), HOME, &p);
+                let p = resolve(&mahdios_rt::env::current_dir(), HOME, &p);
                 match fs::metadata(&p) {
                     Ok(m) if m.is_dir() => p,
                     Ok(_) => {
@@ -774,7 +774,7 @@ impl Files {
                 };
                 self.info(
                     ui,
-                    &format!("vibeOS has no app to open {} ({kind}).", quoted(name)),
+                    &format!("MahdiOS has no app to open {} ({kind}).", quoted(name)),
                     false,
                 );
             }
@@ -1499,7 +1499,7 @@ impl Files {
 
     /// The desktop time zone or clock style changed: dates are re-made by a reload.
     fn set_clock(&mut self, ui: &mut Ui<Msg>, tz: i32, h24: bool) {
-        let clock = Clock::new(vibe_rt::time::wall_clock_ns().unwrap_or(0), tz).with_24h(h24);
+        let clock = Clock::new(mahdios_rt::time::wall_clock_ns().unwrap_or(0), tz).with_24h(h24);
         self.dialogs.set_clock(tz, h24);
         if clock == self.clock {
             return;

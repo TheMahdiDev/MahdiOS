@@ -27,7 +27,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use vibe_proto::{Resolution, Setting, Settings, MAX_MODE_SIDE, SCALES, TZ_MAX_MINUTES, TZ_MIN_MINUTES};
+use mahdios_proto::{Resolution, Setting, Settings, MAX_MODE_SIDE, SCALES, TZ_MAX_MINUTES, TZ_MIN_MINUTES};
 
 use crate::keymap::Layout;
 
@@ -54,7 +54,7 @@ pub const KEY_SCALE: &str = "scale";
 pub const KEY_RESOLUTION: &str = "resolution";
 
 const HEADER: &str =
-    "# vibeOS desktop preferences (written by the Settings app; edits are kept).\n";
+    "# MahdiOS desktop preferences (written by the Settings app; edits are kept).\n";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Line {
@@ -340,7 +340,7 @@ pub fn apply_file(p: &Prefs, s: &mut Settings, warnings: &mut Vec<String>) {
     }
 }
 
-/// Parses a UI scale: one of [`vibe_proto::SCALES`], with an optional `%`.
+/// Parses a UI scale: one of [`mahdios_proto::SCALES`], with an optional `%`.
 pub fn parse_scale(v: &str) -> Option<u16> {
     let v = v.trim();
     let v = v.strip_suffix('%').unwrap_or(v).trim_end();
@@ -349,7 +349,7 @@ pub fn parse_scale(v: &str) -> Option<u16> {
 }
 
 /// Parses a screen mode `WIDTHxHEIGHT` within the protocol's limits (at least 320x240, at
-/// most [`vibe_proto::MAX_MODE_SIDE`] a side).
+/// most [`mahdios_proto::MAX_MODE_SIDE`] a side).
 pub fn parse_resolution(v: &str) -> Option<Resolution> {
     Resolution::parse(v).filter(|r| r.width >= 320 && r.height >= 240 && r.width <= MAX_MODE_SIDE && r.height <= MAX_MODE_SIDE)
 }

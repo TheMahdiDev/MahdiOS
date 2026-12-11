@@ -1,14 +1,14 @@
-//! [`run`]: the complete event loop of a `vibe_ui` app in one window.
+//! [`run`]: the complete event loop of a `mahdios_ui` app in one window.
 
 use alloc::vec::Vec;
 
-use vibe_proto::{Event as PEvent, Request as PReq, WindowStates};
-use vibe_rt::abi::{WaitItem, signals};
-use vibe_rt::handle::{wait_item, wait_many};
-use vibe_rt::sysinfo::Timer;
-use vibe_rt::time::Instant;
-use vibe_rt::{Error, Result, println};
-use vibe_ui::{App, Event as UEvent, Request as UReq, Ui};
+use mahdios_proto::{Event as PEvent, Request as PReq, WindowStates};
+use mahdios_rt::abi::{WaitItem, signals};
+use mahdios_rt::handle::{wait_item, wait_many};
+use mahdios_rt::sysinfo::Timer;
+use mahdios_rt::time::Instant;
+use mahdios_rt::{Error, Result, println};
+use mahdios_ui::{App, Event as UEvent, Request as UReq, Ui};
 
 use crate::conn::{Connection, Window, WindowOptions};
 use crate::context::Context;
@@ -19,7 +19,7 @@ pub const EXIT_DISCONNECTED: i32 = 3;
 
 /// The program name (`argv[0]`), prefix of the loop's log lines.
 fn prog_name() -> &'static str {
-    vibe_rt::process::args()
+    mahdios_rt::process::args()
         .next()
         .filter(|a| !a.is_empty())
         .unwrap_or("app")
@@ -29,13 +29,13 @@ fn now_ms() -> u64 {
     Instant::now().as_nanos() / 1_000_000
 }
 
-/// Runs a `vibe_ui` app in one window until it closes; returns the process exit code
+/// Runs a `mahdios_ui` app in one window until it closes; returns the process exit code
 /// (`0` closed normally or [`Context::quit`]'s code, `1` setup failed, [`EXIT_DISCONNECTED`]
 /// if the compositor went away). Use it as the body of `main`:
 ///
 /// ```ignore
 /// fn main() -> i32 {
-///     vibe_app::run(WindowOptions::new("Hello", 360, 200).app("hello", Icon::Star), Hello::new)
+///     mahdios_app::run(WindowOptions::new("Hello", 360, 200).app("hello", Icon::Star), Hello::new)
 /// }
 /// ```
 ///
@@ -65,7 +65,7 @@ where
 }
 
 /// `o` with its logical sizes converted to pixels at scale `k`.
-fn physical(o: &WindowOptions, k: vibe_ui::Scale) -> WindowOptions {
+fn physical(o: &WindowOptions, k: mahdios_ui::Scale) -> WindowOptions {
     let px = |v: u32| k.px(v.min(i32::MAX as u32 / 4) as i32).max(0) as u32;
     WindowOptions {
         width: px(o.width),
@@ -112,7 +112,7 @@ struct PaintPerf {
 impl PaintPerf {
     fn new() -> PaintPerf {
         let on =
-            vibe_rt::sysinfo::cmdline().is_ok_and(|c| c.split_whitespace().any(|a| a == "appperf"));
+            mahdios_rt::sysinfo::cmdline().is_ok_and(|c| c.split_whitespace().any(|a| a == "appperf"));
         PaintPerf {
             on,
             ..PaintPerf::default()
@@ -363,8 +363,8 @@ impl<M: Clone + 'static> Looper<M> {
                     shape: proto_cursor(s),
                 })?,
                 UReq::SetClipboard(mut text) => {
-                    if text.len() > vibe_proto::MAX_CLIPBOARD {
-                        let cut = (0..=vibe_proto::MAX_CLIPBOARD)
+                    if text.len() > mahdios_proto::MAX_CLIPBOARD {
+                        let cut = (0..=mahdios_proto::MAX_CLIPBOARD)
                             .rev()
                             .find(|&k| text.is_char_boundary(k))
                             .unwrap_or(0);

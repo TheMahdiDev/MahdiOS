@@ -5,7 +5,7 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use vibe_gfx::{
+use mahdios_gfx::{
     Canvas, Color, Font, GlyphCache, GradientStop, LinearGradient, Path, Point, Radii, Rasterizer,
     Rect, ShadowCache, Surface, TextStyle, Transform, draw_text, measure,
 };
@@ -299,7 +299,7 @@ impl Scene {
             c,
             (self.fonts.light, 38.0, INK),
             (r.x + 22, r.y + 52),
-            "vibeOS",
+            "MahdiOS",
         );
         self.label(
             c,
@@ -464,7 +464,7 @@ impl Scene {
 
 /// The hardware cursor: a classic arrow (white, black outline, soft shadow), hotspot (1, 1).
 pub fn cursor_image() -> Box<[u32]> {
-    let n = vibe_rt::display::CURSOR_SIZE as i32;
+    let n = mahdios_rt::display::CURSOR_SIZE as i32;
     let mut s = Surface::new(n, n);
     {
         let mut c = s.canvas();

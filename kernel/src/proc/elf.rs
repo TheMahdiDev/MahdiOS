@@ -10,7 +10,7 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use vibe_abi::{limits, vm as prot};
+use mahdios_abi::{limits, vm as prot};
 
 use super::vm::{MMAP_BASE, Vm};
 use crate::arch::mmu::PAGE_SIZE;

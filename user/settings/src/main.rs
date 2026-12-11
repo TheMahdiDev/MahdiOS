@@ -1,7 +1,7 @@
-//! settings: the vibeOS Settings app — appearance, display, network, keyboard, date & time,
+//! settings: the MahdiOS Settings app — appearance, display, network, keyboard, date & time,
 //! storage, about.
 //!
-//! Every control talks to the compositor through `vibe_app`'s settings API: a change is a
+//! Every control talks to the compositor through `mahdios_app`'s settings API: a change is a
 //! `SetSetting` request, applied to the whole desktop at once and saved by the compositor in
 //! `/data/etc/desktop.conf`; the app's controls only ever show what the compositor reports
 //! back (`watch_settings`), so they stay right when the shell's quick menu changes something.
@@ -26,15 +26,15 @@ mod remote;
 use alloc::format;
 use alloc::string::String;
 
-use vibe_app::dialogs::{DialogMsg, Dialogs};
-use vibe_app::{Context, Resolution, Setting, Settings, WindowOptions};
-use vibe_rt::fs;
-use vibe_rt::process::Command;
-use vibe_ui::*;
+use mahdios_app::dialogs::{DialogMsg, Dialogs};
+use mahdios_app::{Context, Resolution, Setting, Settings, WindowOptions};
+use mahdios_rt::fs;
+use mahdios_rt::process::Command;
+use mahdios_ui::*;
 
 use pages::Ids;
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 /// Sidebar sections, in order.
 pub const SECTIONS: [(&str, Icon); 8] = [
@@ -103,7 +103,7 @@ struct SettingsApp {
 
 impl SettingsApp {
     fn new(ui: &mut Ui<Msg>, cx: &Context<Msg>) -> SettingsApp {
-        let fonts = vibe_app::fonts().ok();
+        let fonts = mahdios_app::fonts().ok();
         let (light, dark) = match fonts {
             Some(f) => (Theme::light(f).colors, Theme::dark(f).colors),
             None => (ui.theme().colors, ui.theme().colors),
@@ -138,7 +138,7 @@ impl SettingsApp {
         a.net.init(ui);
         a.remote.init(ui);
         // `settings --page N` opens a section directly (tests, shortcuts).
-        let mut args = vibe_rt::process::args().skip(1);
+        let mut args = mahdios_rt::process::args().skip(1);
         while let Some(a0) = args.next() {
             if a0 == "--page"
                 && let Some(n) = args.next().and_then(|v| v.parse::<usize>().ok())
@@ -182,7 +182,7 @@ impl SettingsApp {
 
     /// Updates the clock texts and schedules the next tick just after the next second.
     fn tick(&mut self, ui: &mut Ui<Msg>) {
-        let Ok(ns) = vibe_rt::time::wall_clock_ns() else {
+        let Ok(ns) = mahdios_rt::time::wall_clock_ns() else {
             ui.set_text(self.ids.time, "No clock");
             ui.set_text(self.ids.date, "This machine has no real-time clock");
             self.ticking = false;
@@ -239,7 +239,7 @@ impl SettingsApp {
         self.net.draw_glyph(ui);
         if self.ticking {
             // New zone or format: show it now, keep the tick schedule.
-            if let Ok(ns) = vibe_rt::time::wall_clock_ns() {
+            if let Ok(ns) = mahdios_rt::time::wall_clock_ns() {
                 let t = clock::local(ns, tz);
                 ui.set_text(self.ids.time, &clock::time_text(&t, h24));
                 ui.set_text(self.ids.date, &clock::date_text(&t));
@@ -268,7 +268,7 @@ impl SettingsApp {
             ui.set_selected(self.ids.resolution, Some(k));
         }
         // Scales that would leave less than the minimum logical screen are disabled.
-        let allowed = pages::SCALES.map(|p| vibe_proto::scale_allowed(res, p));
+        let allowed = pages::SCALES.map(|p| mahdios_proto::scale_allowed(res, p));
         ui.set_items_enabled(self.ids.scale, &allowed);
         if let Some(k) = pages::SCALES.iter().position(|&p| p == s.scale) {
             ui.set_selected(self.ids.scale, Some(k));
@@ -289,13 +289,13 @@ impl SettingsApp {
             .min();
         match blocked {
             Some(p) => {
-                let need_w = vibe_proto::MIN_LOGICAL_W * p as u32 / 100;
-                let need_h = vibe_proto::MIN_LOGICAL_H * p as u32 / 100;
+                let need_w = mahdios_proto::MIN_LOGICAL_W * p as u32 / 100;
+                let need_h = mahdios_proto::MIN_LOGICAL_H * p as u32 / 100;
                 ui.set_text(
                     self.ids.scale_note,
                     &format!(
                         "{} % and above need a screen of at least {} \u{d7} {}, so that it stays at least {} \u{d7} {} at that size.",
-                        p, need_w, need_h, vibe_proto::MIN_LOGICAL_W, vibe_proto::MIN_LOGICAL_H
+                        p, need_w, need_h, mahdios_proto::MIN_LOGICAL_W, mahdios_proto::MIN_LOGICAL_H
                     ),
                 );
                 ui.set_visible(self.ids.scale_note, true);
@@ -313,7 +313,7 @@ impl SettingsApp {
                         pages::res_text(res)
                     ),
                 );
-                vibe_rt::println!(
+                mahdios_rt::println!(
                     "settings: resolution {}x{} refused",
                     want.width,
                     want.height
@@ -331,7 +331,7 @@ impl SettingsApp {
             static NOTED: core::sync::atomic::AtomicBool =
                 core::sync::atomic::AtomicBool::new(false);
             if !NOTED.swap(true, core::sync::atomic::Ordering::Relaxed) {
-                vibe_rt::println!("settings: resolution fixed at {}x{}", res.width, res.height);
+                mahdios_rt::println!("settings: resolution fixed at {}x{}", res.width, res.height);
             }
         }
     }
@@ -474,7 +474,7 @@ impl App for SettingsApp {
             }))),
             // Logged so automated checks can see which layout produced the text.
             Msg::Typed => {
-                vibe_rt::println!("settings: test field {:?}", ui.text(self.ids.test_field))
+                mahdios_rt::println!("settings: test field {:?}", ui.text(self.ids.test_field))
             }
             Msg::Zone(i) => {
                 if let Some((m, _)) = clock::ZONES.get(i) {
@@ -497,7 +497,7 @@ impl App for SettingsApp {
                     && m != self.settings.resolution
                 {
                     self.pending_res = Some(m);
-                    vibe_rt::println!("settings: resolution {}x{} requested", m.width, m.height);
+                    mahdios_rt::println!("settings: resolution {}x{} requested", m.width, m.height);
                     self.set(Setting::Resolution {
                         w: m.width,
                         h: m.height,
@@ -508,7 +508,7 @@ impl App for SettingsApp {
                 if let Some(&p) = pages::SCALES.get(i)
                     && p != self.settings.scale
                 {
-                    vibe_rt::println!("settings: scale {} requested", p);
+                    mahdios_rt::println!("settings: scale {} requested", p);
                     self.set(Setting::Scale(p));
                 }
             }
@@ -523,14 +523,14 @@ impl App for SettingsApp {
             Msg::Dialog(m) => self.dialogs.update(ui, m),
             Msg::OpenAbout => match Command::new("/bin/about").spawn() {
                 Ok(_) => {}
-                Err(e) => vibe_rt::println!("settings: cannot start /bin/about: {:?}", e),
+                Err(e) => mahdios_rt::println!("settings: cannot start /bin/about: {:?}", e),
             },
         }
     }
 }
 
 fn main() -> i32 {
-    vibe_app::run(
+    mahdios_app::run(
         WindowOptions::new("Settings", 800, 560)
             .min_size(640, 440)
             .app("Settings", Icon::Settings),

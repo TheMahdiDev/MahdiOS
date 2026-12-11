@@ -9,6 +9,6 @@ test = false
 bench = false
 
 [dependencies]
-vibe-rt = { workspace = true }
-vibe-ssh = { workspace = true }
-vibe-crypto = { workspace = true }
+mahdios-rt = { workspace = true }
+mahdios-ssh = { workspace = true }
+mahdios-crypto = { workspace = true }

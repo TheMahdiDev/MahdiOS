@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 use core::cell::OnceCell;
 use core::cmp::Ordering;
 
-use vibe_ui::{Column, ListModel, Row, Tone};
+use mahdios_ui::{Column, ListModel, Row, Tone};
 
 use crate::fmt::{self, Clock};
 use crate::kinds::{self, FOLDER, OTHER};

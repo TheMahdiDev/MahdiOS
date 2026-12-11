@@ -2,8 +2,8 @@
 //! undo grouping and revisions, verbatim loading, mouse selection modes and autoscroll,
 //! read-only mode, window key hooks and the modal layer — all through the public API.
 
-use vibe_gfx::Surface;
-use vibe_ui::*;
+use mahdios_gfx::Surface;
+use mahdios_ui::*;
 
 #[path = "../examples/common/harness.rs"]
 mod harness;

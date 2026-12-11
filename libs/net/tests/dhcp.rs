@@ -3,9 +3,9 @@
 mod common;
 
 use common::*;
-use vibe_net::dhcp::{self, kind};
-use vibe_net::wire::{eth, ipv4, udp};
-use vibe_net::*;
+use mahdios_net::dhcp::{self, kind};
+use mahdios_net::wire::{eth, ipv4, udp};
+use mahdios_net::*;
 
 const SERVER: Ipv4Addr = Ipv4Addr::new(10, 0, 2, 2);
 const OFFERED: Ipv4Addr = Ipv4Addr::new(10, 0, 2, 15);

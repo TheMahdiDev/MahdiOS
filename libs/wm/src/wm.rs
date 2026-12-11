@@ -3,8 +3,8 @@
 
 use alloc::vec::Vec;
 
-use vibe_gfx::{Point, Rect, Size};
-use vibe_proto::{Event, WindowKind, WindowStates};
+use mahdios_gfx::{Point, Rect, Size};
+use mahdios_proto::{Event, WindowKind, WindowStates};
 
 use crate::engine::{Engine, Grab};
 use crate::look::{ease_out, lerp_rect, progress, scale_rect};
@@ -85,8 +85,14 @@ impl Engine {
         }
     }
 
-    /// Recomputes taskbar buttons (after windows appear, vanish or change order).
+    /// Recomputes taskbar buttons (after windows appear, vanish or change order). The Mahdi
+    /// tiling bar has no taskbar.
     pub(crate) fn relayout_panel(&mut self) {
+        if self.look.tiling {
+            self.panel.tasks.clear();
+            self.dirty_panel();
+            return;
+        }
         let look = self.look;
         let mut ids: Vec<(u32, u32, i32)> =
             self.wins.iter().filter(|w| w.in_taskbar()).map(|w| (w.seq, w.id, crate::shell::Panel::task_width(&look, &w.title))).collect();
@@ -103,8 +109,175 @@ impl Engine {
             Mode::Maximized => work,
             Mode::TiledLeft => Rect::new(work.x, work.y, work.w / 2, work.h),
             Mode::TiledRight => Rect::new(work.x + work.w / 2, work.y, work.w - work.w / 2, work.h),
+            Mode::Tiled => {
+                let (rank, n) = self.tiled_rank_of(id, true);
+                self.tiled_rect(rank, n)
+            }
             Mode::Fullscreen => Rect::new(0, 0, self.screen.w, self.screen.h),
             Mode::Normal => self.idx(id).map_or(work, |i| self.wins[i].restore),
+        }
+    }
+
+    // ---- Mahdi tiling ----------------------------------------------------------------------
+
+    /// Windows taking part in the auto-tiling layout, in tiling order (their
+    /// [`Window::tile_rank`]).
+    pub(crate) fn tiled_list(&self) -> Vec<u32> {
+        let mut v: Vec<u32> = self
+            .wins
+            .iter()
+            .filter(|w| w.mode == Mode::Tiled && !w.dying && !w.minimized)
+            .map(|w| w.id)
+            .collect();
+        v.sort_by_key(|&id| self.idx(id).map_or(u32::MAX, |i| self.wins[i].tile_rank));
+        v
+    }
+
+    /// A window's tiling slot: (rank, count). `include_self` counts a window that is about to
+    /// switch to `Mode::Tiled` (its mode still says otherwise).
+    pub(crate) fn tiled_rank_of(&self, id: u32, include_self: bool) -> (usize, usize) {
+        let mine = self.idx(id).map_or(u32::MAX, |i| self.wins[i].tile_rank);
+        let (mut rank, mut count) = (0usize, if include_self { 1 } else { 0 });
+        for w in &self.wins {
+            if w.id == id || w.mode != Mode::Tiled || w.dying || w.minimized {
+                continue;
+            }
+            count += 1;
+            if w.tile_rank < mine {
+                rank += 1;
+            }
+        }
+        (rank, count.max(1))
+    }
+
+    /// The frame of tiling slot `rank` of `n` tiled windows: master on the left, the rest in a
+    /// stack on the right, with small gaps between them.
+    pub(crate) fn tiled_rect(&self, rank: usize, n: usize) -> Rect {
+        let work = self.work_area();
+        let g = self.look.px(crate::look::TILING_GAP);
+        let inner = Rect::new(
+            work.x + g,
+            work.y + g,
+            (work.w - 2 * g).max(1),
+            (work.h - 2 * g).max(1),
+        );
+        if n <= 1 {
+            return inner;
+        }
+        let master_w = ((inner.w as f32 * self.master_ratio) as i32).clamp(1, (inner.w - g).max(1));
+        if rank == 0 {
+            return Rect::new(inner.x, inner.y, master_w, inner.h);
+        }
+        let k = (n - 1) as i32; // windows in the stack column
+        let i = ((rank - 1) as i32).min(k - 1); // this one's index in the stack
+        let x = inner.x + master_w + g;
+        let w = (inner.w - master_w - g).max(1);
+        let h = ((inner.h - (k - 1) * g) / k).max(1);
+        Rect::new(x, inner.y + i * (h + g), w, h)
+    }
+
+    /// Re-applies the tiling layout to every tiled window (animated where it moved).
+    pub(crate) fn retile(&mut self) {
+        if !self.look.tiling {
+            return;
+        }
+        let list = self.tiled_list();
+        let n = list.len();
+        for (rank, &id) in list.iter().enumerate() {
+            let Some(i) = self.idx(id) else { continue };
+            let target = self.tiled_rect(rank, n);
+            if Engine::target_frame(&self.wins[i]) == target {
+                continue;
+            }
+            let dur = if self.wins[i].mode == Mode::Fullscreen { 0 } else { self.anim_dur(GEO_MS) };
+            self.damage_win(i);
+            let (from, now) = (self.wins[i].frame, self.now);
+            let w = &mut self.wins[i];
+            w.title_dirty = true;
+            w.snap_dirty = true;
+            if dur == 0 {
+                w.frame = target;
+                w.geo = None;
+            } else {
+                w.geo = Some(GeoAnim { from, to: target, start: now, dur });
+            }
+            self.damage_win(i);
+            self.configure(i, true);
+        }
+    }
+
+    /// Can this window take part in the auto-tiling layout?
+    pub(crate) fn can_tile(&self, i: usize) -> bool {
+        let w = &self.wins[i];
+        w.kind == WindowKind::Normal && w.resizable && !w.skip_taskbar
+    }
+
+    /// Mahdi tiling: toggles a window between the layout and floating.
+    pub(crate) fn toggle_float(&mut self, id: u32) {
+        let Some(i) = self.idx(id) else { return };
+        let m = if self.wins[i].mode == Mode::Tiled {
+            Mode::Normal
+        } else if self.can_tile(i) && self.wins[i].mode == Mode::Normal {
+            Mode::Tiled
+        } else {
+            return;
+        };
+        if m == Mode::Tiled {
+            self.wins[i].tile_rank = self.next_tile_rank;
+            self.next_tile_rank += 1;
+        }
+        self.set_mode(id, m);
+    }
+
+    /// Mahdi tiling: swaps a tiled window's slot with the next (d > 0) / previous one.
+    pub(crate) fn swap_tiled(&mut self, id: u32, d: i32) {
+        let list = self.tiled_list();
+        let Some(k) = list.iter().position(|&x| x == id) else { return };
+        let Some(&other) = list.get((k as i32 + d).rem_euclid(list.len() as i32) as usize) else { return };
+        if other == id {
+            return;
+        }
+        if let (Some(a), Some(b)) = (self.idx(id), self.idx(other)) {
+            let r = self.wins[a].tile_rank;
+            self.wins[a].tile_rank = self.wins[b].tile_rank;
+            self.wins[b].tile_rank = r;
+            self.retile();
+        }
+    }
+
+    /// Mahdi tiling: focuses the next (d > 0) / previous tiled window.
+    pub(crate) fn focus_tiled(&mut self, d: i32) {
+        let list = self.tiled_list();
+        if list.is_empty() {
+            return;
+        }
+        let cur = self
+            .focus
+            .and_then(|f| list.iter().position(|&x| x == f))
+            .map(|k| k as i32)
+            .unwrap_or(if d > 0 { -1 } else { 0 });
+        let id = list[(cur + d).rem_euclid(list.len() as i32) as usize];
+        self.activate(id);
+    }
+
+    /// Mahdi tiling: adjusts the master column's width share.
+    pub(crate) fn set_master_ratio(&mut self, delta: f32) {
+        self.master_ratio = (self.master_ratio + delta).clamp(0.25, 0.75);
+        self.retile();
+    }
+
+    /// Places the launcher: above the floating panel, or centred under the tiling bar.
+    pub(crate) fn place_launcher(&mut self) {
+        if self.look.tiling {
+            let size = self.launcher.size();
+            let top = self.look.top_reserve();
+            let x = ((self.screen.w - size.w) / 2).max(0);
+            let y = (top + (self.screen.h - top - size.h) / 2).max(top);
+            self.launcher.s = self.look.s;
+            self.launcher.rect = Rect::new(x, y, size.w, size.h);
+            self.launcher.dirty = true;
+        } else {
+            self.launcher.place(self.panel.rect, self.look.s);
         }
     }
 
@@ -297,10 +470,19 @@ impl Engine {
     pub(crate) fn map_window(&mut self, i: usize) {
         self.wins[i].mapped = true;
         let id = self.wins[i].id;
+        // Mahdi tiling: new windows join the layout.
+        if self.look.tiling && self.can_tile(i) && self.wins[i].mode == Mode::Normal {
+            self.wins[i].tile_rank = self.next_tile_rank;
+            self.next_tile_rank += 1;
+            self.wins[i].mode = Mode::Tiled;
+            self.wins[i].title_dirty = true;
+            self.wins[i].snap_dirty = true;
+        }
         self.start_anim(i, AnimKind::Open, OPEN_MS, Rect::EMPTY);
         self.damage_win(i);
         self.raise(id);
         self.set_focus(Some(id));
+        self.retile();
         self.relayout_panel();
         // The window may have appeared under a pointer that does not move.
         self.refresh_pointer();
@@ -324,6 +506,7 @@ impl Engine {
         }
         self.configure(i, false);
         self.dirty_panel();
+        self.retile();
         self.refresh_pointer();
     }
 
@@ -348,6 +531,7 @@ impl Engine {
         self.damage_win(i);
         self.configure(i, false);
         self.dirty_panel();
+        self.retile();
         self.refresh_pointer();
     }
 
@@ -385,6 +569,7 @@ impl Engine {
             self.raise(id);
         }
         self.configure(i, true);
+        self.retile();
         self.refresh_pointer();
     }
 
@@ -458,6 +643,7 @@ impl Engine {
             }
         }
         self.relayout_panel();
+        self.retile();
         self.refresh_pointer();
     }
 
@@ -565,7 +751,7 @@ impl Engine {
         self.launcher.query.clear();
         self.launcher.sel = 0;
         self.launcher.hover = None;
-        self.launcher.place(self.panel.rect, self.look.s);
+        self.place_launcher();
         self.launcher.filter(&self.apps);
         let dur = self.anim_dur(L_ANIM_MS);
         self.launcher.anim = if dur > 0 { Some((self.now, true)) } else { None };
@@ -598,6 +784,13 @@ impl Engine {
         self.menu.hover = None;
         self.menu.sel = None;
         self.menu.place(anchor, self.screen, self.look.s);
+        // The menu opens above its anchor: under the tiling bar it must flip below it.
+        if self.look.tiling {
+            let top = self.look.top_reserve() + self.look.px(6);
+            if self.menu.rect.y < top {
+                self.menu.rect = Rect::new(self.menu.rect.x, top, self.menu.rect.w, self.menu.rect.h);
+            }
+        }
         self.menu.dirty = true;
         self.damage.add(self.menu.rect.outset(self.overlay_reach()));
         self.dirty_panel();

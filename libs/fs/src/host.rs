@@ -1,5 +1,5 @@
 //! Host-side helpers (feature `std`): a file-backed block device, copying host directory
-//! trees in and out, and the `vibefs` command-line tool. The build system uses
+//! trees in and out, and the `mahdifs` command-line tool. The build system uses
 //! [`create_image`] + [`import_dir`] to produce pre-populated disk images.
 
 use std::boxed::Box;
@@ -189,26 +189,26 @@ fn tree<D: BlockDevice>(fs: &mut Fs<D>, dir: Ino, prefix: &str) -> Result<()> {
 }
 
 const USAGE: &str = "usage:
-  vibefs mkfs <image> [--size N]        create a formatted image (default 64M; K/M/G/T suffixes)
-  vibefs ls <image> [path]              list a directory
-  vibefs tree <image> [path]            show the tree
-  vibefs cat <image> <path>             print a file
-  vibefs put <image> <host-file> <path> copy a host file in
-  vibefs import <image> <host-dir> <path> copy a host directory tree in
-  vibefs get <image> <path> <host-file> copy a file out
-  vibefs mkdir <image> <path>           create a directory (and parents)
-  vibefs rm <image> <path>              remove a file or empty directory
-  vibefs mv <image> <from> <to>         rename
-  vibefs stat <image> <path>            show attributes
-  vibefs df <image>                     show usage
-  vibefs fsck <image>                   full consistency check";
+  mahdifs mkfs <image> [--size N]        create a formatted image (default 64M; K/M/G/T suffixes)
+  mahdifs ls <image> [path]              list a directory
+  mahdifs tree <image> [path]            show the tree
+  mahdifs cat <image> <path>             print a file
+  mahdifs put <image> <host-file> <path> copy a host file in
+  mahdifs import <image> <host-dir> <path> copy a host directory tree in
+  mahdifs get <image> <path> <host-file> copy a file out
+  mahdifs mkdir <image> <path>           create a directory (and parents)
+  mahdifs rm <image> <path>              remove a file or empty directory
+  mahdifs mv <image> <from> <to>         rename
+  mahdifs stat <image> <path>            show attributes
+  mahdifs df <image>                     show usage
+  mahdifs fsck <image>                   full consistency check";
 
-/// Runs the `vibefs` tool with `args` (without the program name). Returns the exit code.
+/// Runs the `mahdifs` tool with `args` (without the program name). Returns the exit code.
 pub fn cli(args: &[String]) -> i32 {
     match cli_inner(args) {
         Ok(code) => code,
         Err(e) => {
-            std::eprintln!("vibefs: {e}");
+            std::eprintln!("mahdifs: {e}");
             1
         }
     }

@@ -1,13 +1,13 @@
-//! [`Theme`]: colours, metrics and fonts, with the vibeOS light and dark presets.
+//! [`Theme`]: colours, metrics and fonts, with the MahdiOS light and dark presets.
 //!
-//! The vibeOS look ("Lagoon"): calm cool-grey neutrals with a faint green cast, one deep teal
+//! The MahdiOS look ("Lagoon"): calm cool-grey neutrals with a faint green cast, one deep teal
 //! accent, soft 6 px control corners, hairline borders, and focus shown as a two-pixel accent
 //! ring with a one-pixel gap around the control. Selected rows carry a small accent bar on
 //! their leading edge.
 
 use alloc::boxed::Box;
 
-use vibe_gfx::{Color, Font};
+use mahdios_gfx::{Color, Font};
 
 /// The fonts a theme draws with. Fonts are parsed once per process and live forever, hence
 /// `'static` (see [`leak_font`]).
@@ -214,9 +214,9 @@ pub struct Theme {
     pub icon_size: i32,
 }
 
-/// The vibeOS teal accent (light variant).
+/// The MahdiOS teal accent (light variant).
 pub const ACCENT_LIGHT: Color = Color::hex(0x0C877C);
-/// The vibeOS teal accent (dark variant).
+/// The MahdiOS teal accent (dark variant).
 pub const ACCENT_DARK: Color = Color::hex(0x2EBBAA);
 
 impl Theme {

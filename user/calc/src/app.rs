@@ -13,12 +13,12 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use calc::{Angle, DISPLAY_DIGITS, Decimal, Error, Syntax, display_text, evaluate};
-use vibe_app::{Context, WindowOptions};
-use vibe_gfx::{Path, PointF, TextStyle, draw_text, measure};
-use vibe_rt::println;
-use vibe_ui::*;
+use mahdios_app::{Context, WindowOptions};
+use mahdios_gfx::{Path, PointF, TextStyle, draw_text, measure};
+use mahdios_rt::println;
+use mahdios_ui::*;
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 #[derive(Clone, Debug)]
 enum Msg {
@@ -214,7 +214,7 @@ impl ListModel for Tape {
         let avail = (r.w - px(32)) as f32;
         let small = TextStyle::new(t.fonts.ui, t.small_size, t.colors.text_dim);
         let expr = format!("{} =", e.expr);
-        let el = vibe_gfx::elide(&small, &expr, avail);
+        let el = mahdios_gfx::elide(&small, &expr, avail);
         let shown = &expr[..el.len];
         let w = measure(&small, shown)
             + if el.ellipsis {
@@ -1151,7 +1151,7 @@ impl Calc {
 }
 
 fn main() -> i32 {
-    vibe_app::run(
+    mahdios_app::run(
         WindowOptions::new("Calculator", 620, 470)
             .app("Calculator", Icon::Calculator)
             .min_size(300, 400),

@@ -1,7 +1,7 @@
 //! What a file is and how it opens: one small table keyed by extension, plus the two
 //! special kinds (folder, program). Extending it is one line.
 
-use vibe_ui::{Icon, Tone};
+use mahdios_ui::{Icon, Tone};
 
 /// How the app opens an entry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,7 +14,7 @@ pub enum Opener {
     Text,
     /// Decide by looking at the first bytes (ELF -> run, UTF-8 text -> editor).
     Sniff,
-    /// Nothing on vibeOS opens it.
+    /// Nothing on MahdiOS opens it.
     Nothing,
 }
 

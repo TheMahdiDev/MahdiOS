@@ -8,27 +8,27 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace.dependencies]
-vibe-abi = { path = "libs/abi" }
-vibe-gfx = { path = "libs/gfx" }
-vibe-ui = { path = "libs/ui" }
-vibe-proto = { path = "libs/proto" }
-vibe-wm = { path = "libs/wm" }
-vibe-term = { path = "libs/term" }
-vibe-fs = { path = "libs/fs" }
-vibe-fdt = { path = "libs/fdt" }
-vibe-http = { path = "libs/http" }
-vibe-html = { path = "libs/html" }
-vibe-json = { path = "libs/json" }
-vibe-agent = { path = "libs/agent" }
-vibe-net = { path = "libs/net" }
-vibe-crypto = { path = "libs/crypto" }
-vibe-ssh = { path = "libs/ssh" }
-vibe-tls = { path = "libs/tls" }
-vibe-flate = { path = "libs/flate" }
-vibe-archive = { path = "libs/archive" }
-vibe-text = { path = "libs/text" }
-vibe-rt = { path = "libs/rt" }
-vibe-app = { path = "libs/app" }
+mahdios-abi = { path = "libs/abi" }
+mahdios-gfx = { path = "libs/gfx" }
+mahdios-ui = { path = "libs/ui" }
+mahdios-proto = { path = "libs/proto" }
+mahdios-wm = { path = "libs/wm" }
+mahdios-term = { path = "libs/term" }
+mahdios-fs = { path = "libs/fs" }
+mahdios-fdt = { path = "libs/fdt" }
+mahdios-http = { path = "libs/http" }
+mahdios-html = { path = "libs/html" }
+mahdios-json = { path = "libs/json" }
+mahdios-agent = { path = "libs/agent" }
+mahdios-net = { path = "libs/net" }
+mahdios-crypto = { path = "libs/crypto" }
+mahdios-ssh = { path = "libs/ssh" }
+mahdios-tls = { path = "libs/tls" }
+mahdios-flate = { path = "libs/flate" }
+mahdios-archive = { path = "libs/archive" }
+mahdios-text = { path = "libs/text" }
+mahdios-rt = { path = "libs/rt" }
+mahdios-app = { path = "libs/app" }
 
 [profile.dev]
 opt-level = 1
@@ -44,7 +44,7 @@ debug = "line-tables-only"
 # The web reader (HTML extraction, the fetch path) optimized for size: -76 KiB in /bin/agent,
 # -124 KiB in /bin/web, for extraction at ~130 MiB/s instead of ~165 MiB/s (a 4 MiB page in
 # 30 ms instead of 24).
-[profile.release.package.vibe-html]
+[profile.release.package.mahdios-html]
 opt-level = "s"
 
 [profile.release.package.web]

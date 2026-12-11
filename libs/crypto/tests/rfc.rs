@@ -6,13 +6,13 @@
 mod common;
 
 use common::{hex, hex_n, records};
-use vibe_crypto::aead::ChaCha20Poly1305;
-use vibe_crypto::cipher::{ChaCha20, ChaCha20Legacy};
-use vibe_crypto::ed25519::{Signature, SigningKey, VerifyingKey};
-use vibe_crypto::hash::{Hash, Sha256, Sha384, Sha512};
-use vibe_crypto::kdf::HkdfSha256;
-use vibe_crypto::mac::{HmacSha256, HmacSha384, HmacSha512, Poly1305};
-use vibe_crypto::x25519::{self, PublicKey, SecretKey};
+use mahdios_crypto::aead::ChaCha20Poly1305;
+use mahdios_crypto::cipher::{ChaCha20, ChaCha20Legacy};
+use mahdios_crypto::ed25519::{Signature, SigningKey, VerifyingKey};
+use mahdios_crypto::hash::{Hash, Sha256, Sha384, Sha512};
+use mahdios_crypto::kdf::HkdfSha256;
+use mahdios_crypto::mac::{HmacSha256, HmacSha384, HmacSha512, Poly1305};
+use mahdios_crypto::x25519::{self, PublicKey, SecretKey};
 
 // ---- RFC 4231 --------------------------------------------------------------------------------
 
@@ -122,7 +122,7 @@ fn rfc7748_x25519_iterated_1_and_1000() {
     );
 }
 
-/// `cargo test -p vibe-crypto --release --test rfc -- --ignored` (about a minute).
+/// `cargo test -p mahdios-crypto --release --test rfc -- --ignored` (about a minute).
 #[test]
 #[ignore]
 fn rfc7748_x25519_iterated_1000000() {

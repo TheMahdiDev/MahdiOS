@@ -18,7 +18,7 @@ use core::arch::global_asm;
 use core::mem::{MaybeUninit, size_of};
 use core::sync::atomic::{AtomicBool, Ordering};
 
-use vibe_abi::limits::{USER_END, USER_MIN};
+use mahdios_abi::limits::{USER_END, USER_MIN};
 
 use crate::object::{Error, KResult};
 
@@ -220,39 +220,39 @@ unsafe impl Pod for u32 {}
 // SAFETY: as above.
 unsafe impl Pod for u64 {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::WaitItem {}
+unsafe impl Pod for mahdios_abi::WaitItem {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::ReadResult {}
+unsafe impl Pod for mahdios_abi::ReadResult {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::SpawnArgs {}
+unsafe impl Pod for mahdios_abi::SpawnArgs {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::StartupInfo {}
+unsafe impl Pod for mahdios_abi::StartupInfo {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::HandleInfo {}
+unsafe impl Pod for mahdios_abi::HandleInfo {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::ProcInfo {}
+unsafe impl Pod for mahdios_abi::ProcInfo {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::ThreadInfo {}
+unsafe impl Pod for mahdios_abi::ThreadInfo {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::SysInfo {}
+unsafe impl Pod for mahdios_abi::SysInfo {}
 // SAFETY: plain `repr(C)` integers and arrays of them, no padding.
-unsafe impl Pod for vibe_abi::MemInfo {}
+unsafe impl Pod for mahdios_abi::MemInfo {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::VmoInfo {}
+unsafe impl Pod for mahdios_abi::VmoInfo {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::FileInfo {}
+unsafe impl Pod for mahdios_abi::FileInfo {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::DirEntry {}
+unsafe impl Pod for mahdios_abi::DirEntry {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::DisplayRect {}
+unsafe impl Pod for mahdios_abi::DisplayRect {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::DisplayInfo {}
+unsafe impl Pod for mahdios_abi::DisplayInfo {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::InputEvent {}
+unsafe impl Pod for mahdios_abi::InputEvent {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::InputDeviceInfo {}
+unsafe impl Pod for mahdios_abi::InputDeviceInfo {}
 // SAFETY: as above.
-unsafe impl Pod for vibe_abi::InputQueueInfo {}
+unsafe impl Pod for mahdios_abi::InputQueueInfo {}
 
 /// Byte view of a POD value.
 pub fn bytes_of<T: Pod>(v: &T) -> &[u8] {

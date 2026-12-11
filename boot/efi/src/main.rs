@@ -1,12 +1,12 @@
-//! vibeOS UEFI loader (`EFI/BOOT/BOOTAA64.EFI`): loads the kernel and the system image from
+//! MahdiOS UEFI loader (`EFI/BOOT/BOOTAA64.EFI`): loads the kernel and the system image from
 //! the EFI System Partition, hands the firmware's device tree over with what it learnt patched
 //! in, and enters the kernel exactly as QEMU's `-kernel` does (arm64 Linux boot protocol: MMU
 //! and D-cache off, `x0` = device tree, at whatever exception level the firmware runs us).
 //!
-//! Files on the ESP: `\vibeos\kernel` (the flat `kernel.bin` with its `Image` header),
-//! `\vibeos\system.img` (the read-only root, passed as the initrd), `\vibeos\cmdline.txt`
+//! Files on the ESP: `\mahdios\kernel` (the flat `kernel.bin` with its `Image` header),
+//! `\mahdios\system.img` (the read-only root, passed as the initrd), `\mahdios\cmdline.txt`
 //! (optional kernel command line). Everything the firmware knows goes into the device tree
-//! (see `vibe_efi::patch`): `bootargs`, the initrd range, a `simple-framebuffer` from GOP, and
+//! (see `mahdios_efi::patch`): `bootargs`, the initrd range, a `simple-framebuffer` from GOP, and
 //! the UEFI memory map's non-free ranges as `/memreserve/` entries.
 //!
 //! Messages go to the UEFI console (which EDK2 mirrors on the serial port) until boot
@@ -29,10 +29,10 @@ use core::ptr;
 use core::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
 
 use efi::{BootServices, Guid, Handle, Status, SystemTable};
-use vibe_efi::{BootInfo, Framebuffer, ImageHeader, MemDesc, PAGE};
+use mahdios_efi::{BootInfo, Framebuffer, ImageHeader, MemDesc, PAGE};
 
 /// `EFI_MEMORY_TYPE` of everything the loader allocates.
-const LOADER_DATA: u32 = vibe_efi::mem::LOADER_DATA;
+const LOADER_DATA: u32 = mahdios_efi::mem::LOADER_DATA;
 
 static ST: AtomicPtr<SystemTable> = AtomicPtr::new(ptr::null_mut());
 /// Boot services are gone: no console, no allocation.
@@ -91,7 +91,7 @@ struct Msg(String);
 
 impl Msg {
     fn new(s: &str) -> Msg {
-        let mut m = Msg(String::from("vibeOS loader: "));
+        let mut m = Msg(String::from("MahdiOS loader: "));
         m.0.push_str(s);
         m
     }
@@ -357,7 +357,7 @@ fn framebuffer(bootargs: &str) -> Option<Framebuffer> {
             let mut info: *const efi::GopModeInfo = ptr::null();
             if ((*gop).query_mode)(gop, m, &mut size, &mut info) == efi::SUCCESS
                 && !info.is_null()
-                && matches!((*info).pixel_format, vibe_efi::gop::BGR_RESERVED_8)
+                && matches!((*info).pixel_format, mahdios_efi::gop::BGR_RESERVED_8)
             {
                 modes.push((
                     m,
@@ -367,8 +367,8 @@ fn framebuffer(bootargs: &str) -> Option<Framebuffer> {
             }
         }
         let cur = (*(*gop).mode).mode;
-        let wanted = vibe_efi::wanted_res(bootargs);
-        match vibe_efi::pick_mode(&modes, cur, wanted) {
+        let wanted = mahdios_efi::wanted_res(bootargs);
+        match mahdios_efi::pick_mode(&modes, cur, wanted) {
             Some(m) if m != cur => {
                 let s = ((*gop).set_mode)(gop, m);
                 Msg::new("GOP mode ")
@@ -395,7 +395,7 @@ fn framebuffer(bootargs: &str) -> Option<Framebuffer> {
         }
         let mode = &*(*gop).mode;
         let i = &*mode.info;
-        let fmt = vibe_efi::gop_format(i.pixel_format, [i.red_mask, i.green_mask, i.blue_mask]);
+        let fmt = mahdios_efi::gop_format(i.pixel_format, [i.red_mask, i.green_mask, i.blue_mask]);
         let Some(format) = fmt.filter(|_| mode.frame_buffer_base != 0) else {
             Msg::new("GOP has no linear framebuffer (pixel format ")
                 .d(i.pixel_format as u64)
@@ -467,15 +467,15 @@ fn dcache_flush(addr: u64, len: u64) {
 
 unsafe extern "C" {
     /// Turns the MMU and D-cache off at the current EL and branches to `entry` with `x0` = DTB.
-    fn vibe_efi_jump(dtb: u64, entry: u64) -> !;
+    fn mahdios_efi_jump(dtb: u64, entry: u64) -> !;
 }
 
 global_asm!(
     r#"
-.section .text.vibe_efi_jump, "ax"
-.global vibe_efi_jump
+.section .text.mahdios_efi_jump, "ax"
+.global mahdios_efi_jump
 .p2align 2
-vibe_efi_jump:
+mahdios_efi_jump:
     msr     daifset, #0xf
     mov     x19, x0
     mov     x20, x1
@@ -542,18 +542,18 @@ fn boot(image: Handle, t0: u64) -> Result<Never, Status> {
         let acpi = config_table(&efi::ACPI_20_TABLE_GUID).is_some();
         Msg::new("error: the firmware provides no device tree")
             .s(if acpi { " (ACPI only)" } else { "" })
-            .s(".\n  vibeOS needs one. QEMU/EDK2: start QEMU with -machine virt,acpi=off (EDK2 then installs QEMU's device tree).")
+            .s(".\n  MahdiOS needs one. QEMU/EDK2: start QEMU with -machine virt,acpi=off (EDK2 then installs QEMU's device tree).")
             .line();
         return Err(efi::UNSUPPORTED);
     };
     // SAFETY: the firmware's DTB: read the header, then `totalsize` bytes.
     let fdt = unsafe {
-        let hdr = core::slice::from_raw_parts(dtb as *const u8, vibe_fdt::HEADER_SIZE);
-        let total = vibe_fdt::total_size(hdr).map_err(|_| fail("bad device tree header", 0))?;
+        let hdr = core::slice::from_raw_parts(dtb as *const u8, mahdios_fdt::HEADER_SIZE);
+        let total = mahdios_fdt::total_size(hdr).map_err(|_| fail("bad device tree header", 0))?;
         core::slice::from_raw_parts(dtb as *const u8, total)
     };
     let mut tree =
-        vibe_fdt::tree::Tree::from_blob(fdt).map_err(|_| fail("malformed device tree", 0))?;
+        mahdios_fdt::tree::Tree::from_blob(fdt).map_err(|_| fail("malformed device tree", 0))?;
 
     // The volume we were loaded from.
     let li: *mut efi::LoadedImage =
@@ -569,13 +569,13 @@ fn boot(image: Handle, t0: u64) -> Result<Never, Status> {
         return Err(fail("cannot open the boot volume", s));
     }
 
-    let bootargs = match File::open(root, "\\vibeos\\cmdline.txt") {
+    let bootargs = match File::open(root, "\\mahdios\\cmdline.txt") {
         Ok(f) => {
             let n = f.size().unwrap_or(0).min(4096) as usize;
             let mut b = vec![0u8; n];
             f.read(b.as_mut_ptr(), n)
-                .map_err(|s| fail("cannot read \\vibeos\\cmdline.txt", s))?;
-            vibe_efi::cmdline(&b)
+                .map_err(|s| fail("cannot read \\mahdios\\cmdline.txt", s))?;
+            mahdios_efi::cmdline(&b)
         }
         Err(_) => String::new(),
     };
@@ -584,7 +584,7 @@ fn boot(image: Handle, t0: u64) -> Result<Never, Status> {
 
     // Kernel: header first (it says how much memory the image needs with .bss), then the rest
     // straight into place.
-    let kf = File::open(root, "\\vibeos\\kernel").map_err(|s| fail("no \\vibeos\\kernel", s))?;
+    let kf = File::open(root, "\\mahdios\\kernel").map_err(|s| fail("no \\mahdios\\kernel", s))?;
     let ksize = kf.size().map_err(|s| fail("kernel size", s))?;
     let mut hdr = [0u8; 64];
     kf.read(hdr.as_mut_ptr(), 64)
@@ -592,13 +592,13 @@ fn boot(image: Handle, t0: u64) -> Result<Never, Status> {
     let mut probe = vec![0u8; (ksize as usize).max(64)];
     probe[..64].copy_from_slice(&hdr);
     let h = ImageHeader::parse(&probe[..])
-        .map_err(|_| fail("\\vibeos\\kernel is not an arm64 Image", 0))?;
+        .map_err(|_| fail("\\mahdios\\kernel is not an arm64 Image", 0))?;
     drop(probe);
     let mut mapbuf: Vec<u8> = Vec::new();
     let map = memory_map(&mut mapbuf).map_err(|s| fail("memory map", s))?;
-    let need = h.text_offset + h.image_size + vibe_efi::EARLY_SLACK;
+    let need = h.text_offset + h.image_size + mahdios_efi::EARLY_SLACK;
     let base =
-        vibe_efi::place_kernel(&map, need).ok_or_else(|| fail("no room for the kernel", 0))?;
+        mahdios_efi::place_kernel(&map, need).ok_or_else(|| fail("no room for the kernel", 0))?;
     alloc_pages(need, Some(base)).map_err(|s| fail("cannot allocate the kernel", s))?;
     let kpa = base + h.text_offset;
     // SAFETY: `need` bytes at `base` were just allocated for us (identity mapped).
@@ -612,7 +612,7 @@ fn boot(image: Handle, t0: u64) -> Result<Never, Status> {
 
     // System image, page aligned (the kernel maps its files zero-copy).
     let sf =
-        File::open(root, "\\vibeos\\system.img").map_err(|s| fail("no \\vibeos\\system.img", s))?;
+        File::open(root, "\\mahdios\\system.img").map_err(|s| fail("no \\mahdios\\system.img", s))?;
     let isize = sf.size().map_err(|s| fail("system image size", s))?;
     let ipa =
         alloc_pages(isize.max(1), None).map_err(|s| fail("no memory for the system image", s))?;
@@ -654,7 +654,7 @@ fn boot(image: Handle, t0: u64) -> Result<Never, Status> {
     let mut exits = 0;
     for round in 0.. {
         let (size, key, dsize) = raw_map(&mut mapbuf).map_err(|s| fail("memory map", s))?;
-        let n = vibe_efi::reserved_ranges_into(descs(&mapbuf, size, dsize), &mut scratch)
+        let n = mahdios_efi::reserved_ranges_into(descs(&mapbuf, size, dsize), &mut scratch)
             .ok_or_else(|| fail("too many reserved memory ranges", 0))?;
         if round == 0 || scratch[..n] != patched[..] {
             // After a failed ExitBootServices only GetMemoryMap may be called: no re-patching.
@@ -664,8 +664,8 @@ fn boot(image: Handle, t0: u64) -> Result<Never, Status> {
             let map: Vec<MemDesc> = descs(&mapbuf, size, dsize).collect();
             patched = scratch[..n].to_vec();
             info.reserved = patched.clone();
-            info.ram = vibe_efi::ram_ranges(&map);
-            vibe_efi::patch(&mut tree, &info);
+            info.ram = mahdios_efi::ram_ranges(&map);
+            mahdios_efi::patch(&mut tree, &info);
             let blob = tree.to_blob();
             if blob.len() as u64 > dtb_cap {
                 dtb_cap = (blob.len() as u64 + 2 * PAGE).next_multiple_of(PAGE);
@@ -709,7 +709,7 @@ fn boot(image: Handle, t0: u64) -> Result<Never, Status> {
     dcache_flush(dtb_pa, dtb_len);
     // SAFETY: the kernel image is in place and cleaned to PoC, the DTB too; boot services
     // are gone, nothing of ours is needed any more.
-    unsafe { vibe_efi_jump(dtb_pa, kpa) }
+    unsafe { mahdios_efi_jump(dtb_pa, kpa) }
 }
 
 #[panic_handler]

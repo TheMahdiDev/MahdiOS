@@ -4,9 +4,9 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use vibe_app::{Resolution, Settings};
-use vibe_rt::sysinfo;
-use vibe_ui::*;
+use mahdios_app::{Resolution, Settings};
+use mahdios_rt::sysinfo;
+use mahdios_ui::*;
 
 use crate::clock;
 use crate::{Msg, SECTIONS};
@@ -388,7 +388,7 @@ fn storage(b: &mut Builder<'_, Msg>, ids: &mut Ids) -> WidgetId {
                         b.icon(Icon::Folder, 32).tone(Tone::Accent);
                         b.column().spacing(2).fill().children(|b| {
                             b.heading("Data volume");
-                            b.caption("Mounted at /data \u{b7} vibe-fs, copy-on-write");
+                            b.caption("Mounted at /data \u{b7} mahdios-fs, copy-on-write");
                         });
                         b.label("Writable").dim().bind(&mut ids.disk_state);
                     });
@@ -449,7 +449,7 @@ fn about(b: &mut Builder<'_, Msg>) -> WidgetId {
                     .children(|b| {
                         b.icon(Icon::Info, 44).tone(Tone::Accent);
                         b.column().spacing(2).fill().children(|b| {
-                            b.title("vibeOS");
+                            b.title("MahdiOS");
                             b.caption(&format!(
                                 "Version {} \u{b7} arm64 \u{b7} QEMU virt",
                                 env!("CARGO_PKG_VERSION")

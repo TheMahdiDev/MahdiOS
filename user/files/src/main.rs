@@ -1,4 +1,4 @@
-//! files: the vibeOS file manager.
+//! files: the MahdiOS file manager.
 //!
 //! Browse the system image (`/`) and the data disk (`/data`, home folder `/data/home`),
 //! open programs and text files, create, rename, copy, move and delete — with directory
@@ -24,18 +24,18 @@ mod view;
 
 use alloc::string::String;
 
-use vibe_app::WindowOptions;
-use vibe_ui::Icon;
+use mahdios_app::WindowOptions;
+use mahdios_ui::Icon;
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 fn main() -> i32 {
-    let start = vibe_rt::process::args()
+    let start = mahdios_rt::process::args()
         .nth(1)
         .filter(|a| !a.is_empty())
         .map(String::from);
     let home = places::ensure_home();
-    vibe_app::run(
+    mahdios_app::run(
         WindowOptions::new("Files", 900, 580)
             .app("Files", Icon::Folder)
             .min_size(480, 320),

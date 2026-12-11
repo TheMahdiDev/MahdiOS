@@ -15,15 +15,15 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt::Write;
 
-use vibe_rt::abi::{obj, signals};
-use vibe_rt::cli::Io;
-use vibe_rt::handle::{wait_item, wait_many};
-use vibe_rt::io::Stream;
-use vibe_rt::net::{self, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
-use vibe_rt::time::{Duration, Instant};
-use vibe_rt::{AsHandle, Error, process};
+use mahdios_rt::abi::{obj, signals};
+use mahdios_rt::cli::Io;
+use mahdios_rt::handle::{wait_item, wait_many};
+use mahdios_rt::io::Stream;
+use mahdios_rt::net::{self, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use mahdios_rt::time::{Duration, Instant};
+use mahdios_rt::{AsHandle, Error, process};
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 const USAGE: &str = "usage: nc [-u] [-v] [-w SECS] HOST PORT\n       nc -l [-u] [-v] PORT\n";
 

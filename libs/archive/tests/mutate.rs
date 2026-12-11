@@ -2,9 +2,9 @@
 //! removed or truncated. The readers must never panic, loop or read out of bounds, whatever
 //! the input; 20 000 cases by default, 1 000 000 with `--ignored` (`mutations_long`).
 
-use vibe_archive::path::sanitize;
-use vibe_archive::tar::{self, BLOCK, Event, WriteKind};
-use vibe_archive::zip::{self, Entries};
+use mahdios_archive::path::sanitize;
+use mahdios_archive::tar::{self, BLOCK, Event, WriteKind};
+use mahdios_archive::zip::{self, Entries};
 
 struct Rng(u64);
 
@@ -129,7 +129,7 @@ fn tar_survives(data: &[u8]) {
         match r.block(b) {
             Ok(Event::Entry(e)) => {
                 let _ = sanitize(&e.name);
-                let _ = vibe_archive::path::printable(&e.name, 100);
+                let _ = mahdios_archive::path::printable(&e.name, 100);
             }
             Ok(Event::Data(n)) => assert!(n <= BLOCK),
             Ok(_) => {}

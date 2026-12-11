@@ -1,7 +1,7 @@
 //! The built-in tools: read, write, edit, list, search, run, fetch.
 //!
 //! File tools reach the filesystem only through [`Workspace`], which confines every path to
-//! the workspace root (`vibe_agent::workspace::resolve`). It is the seam where a kernel
+//! the workspace root (`mahdios_agent::workspace::resolve`). It is the seam where a kernel
 //! directory handle can replace the path check later (open relative to a capability
 //! instead of checking prefixes), with no change to the tools.
 
@@ -12,18 +12,18 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicBool, Ordering};
 
-use vibe_agent::text;
-use vibe_agent::tool::{Kind, Param, Permission, Registry, Tool, ToolOutput, ToolSpec};
-use vibe_agent::workspace;
-use vibe_json::Value;
-use vibe_rt::abi::signals;
-use vibe_rt::fs;
-use vibe_rt::handle::wait_item;
-use vibe_rt::net::Ipv4Addr;
-use vibe_rt::time::{Duration, Instant};
-use web::vibe_html::url as hurl;
-use web::vibe_html::web as hweb;
-use web::vibe_html::{Mode, Options};
+use mahdios_agent::text;
+use mahdios_agent::tool::{Kind, Param, Permission, Registry, Tool, ToolOutput, ToolSpec};
+use mahdios_agent::workspace;
+use mahdios_json::Value;
+use mahdios_rt::abi::signals;
+use mahdios_rt::fs;
+use mahdios_rt::handle::wait_item;
+use mahdios_rt::net::Ipv4Addr;
+use mahdios_rt::time::{Duration, Instant};
+use web::mahdios_html::url as hurl;
+use web::mahdios_html::web as hweb;
+use web::mahdios_html::{Mode, Options};
 
 use crate::exec;
 use crate::term::{In, Wake};
@@ -598,8 +598,8 @@ pub fn short_url(v: &Value, path: usize) -> String {
 /// fetched, and the frame then relies on [`hweb::neutralize`] alone).
 fn nonce() -> String {
     let mut b = [0u8; 8];
-    if vibe_rt::random::fill(&mut b).is_err() {
-        b = vibe_rt::time::wall_clock_ns()
+    if mahdios_rt::random::fill(&mut b).is_err() {
+        b = mahdios_rt::time::wall_clock_ns()
             .unwrap_or(0)
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .to_le_bytes();
@@ -652,7 +652,7 @@ impl Tool<Ctx> for Fetch {
         req.cancel = Some(cancel.clone());
         let deadline = Instant::after(req.limits.total + Duration::from_secs(2));
         // In a thread, so Ctrl-C answers at once (the thread stops at its next read).
-        let h = match vibe_rt::thread::Builder::new()
+        let h = match mahdios_rt::thread::Builder::new()
             .stack_size(FETCH_STACK)
             .spawn(move || web::fetch(&req, None))
         {

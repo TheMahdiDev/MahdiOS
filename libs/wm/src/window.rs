@@ -2,9 +2,9 @@
 
 use alloc::string::String;
 
-use vibe_gfx::{draw_text_elided, Color, GlyphCache, Point, Radii, Rect, Size, Surface, TextStyle};
-use vibe_proto::{CursorShape, Edges, WindowKind, WindowStates};
-use vibe_ui::{Icon, IconCache};
+use mahdios_gfx::{draw_text_elided, Color, GlyphCache, Point, Radii, Rect, Size, Surface, TextStyle};
+use mahdios_proto::{CursorShape, Edges, WindowKind, WindowStates};
+use mahdios_ui::{Icon, IconCache};
 
 use crate::look::Look;
 use crate::ClientId;
@@ -20,6 +20,8 @@ pub enum Mode {
     TiledLeft,
     /// Fills the right half of the work area.
     TiledRight,
+    /// Part of the Mahdi auto-tiling layout (master / stack, see `wm.rs`).
+    Tiled,
     /// Fills the screen, no decorations, above the panel.
     Fullscreen,
 }
@@ -133,6 +135,9 @@ pub(crate) struct Window {
     pub dying: bool,
     /// Taskbar order (creation sequence).
     pub seq: u32,
+    /// Tiling order (lower = closer to the master slot). Independent of stacking, so focus
+    /// changes do not shuffle the layout.
+    pub tile_rank: u32,
     /// How far its shadow reaches beyond the frame ([`Look::reach`]).
     pub reach: i32,
 }
@@ -191,7 +196,7 @@ impl Window {
         match self.mode {
             Mode::Maximized => s |= WindowStates::MAXIMIZED,
             Mode::Fullscreen => s |= WindowStates::FULLSCREEN,
-            Mode::TiledLeft | Mode::TiledRight => s |= WindowStates::TILED,
+            Mode::TiledLeft | Mode::TiledRight | Mode::Tiled => s |= WindowStates::TILED,
             Mode::Normal => {}
         }
         if self.minimized {
@@ -398,7 +403,9 @@ impl Window {
 pub(crate) fn decor_for(mode: Mode, look: &Look) -> Decor {
     match mode {
         Mode::Fullscreen => Decor { title: 0, border: 0, radius: 0 },
-        Mode::Maximized | Mode::TiledLeft | Mode::TiledRight => Decor { title: look.title_h, border: 0, radius: 0 },
+        Mode::Maximized | Mode::TiledLeft | Mode::TiledRight | Mode::Tiled => {
+            Decor { title: look.title_h, border: 0, radius: 0 }
+        }
         Mode::Normal => Decor { title: look.title_h, border: look.line, radius: look.radius },
     }
 }

@@ -5,8 +5,8 @@
 //! masks, so one cached mask serves every colour and drawing an icon is a single masked blend.
 //!
 //! ```
-//! use vibe_ui::{Icon, IconCache};
-//! use vibe_gfx::{Color, Point, Surface};
+//! use mahdios_ui::{Icon, IconCache};
+//! use mahdios_gfx::{Color, Point, Surface};
 //! let mut cache = IconCache::new();
 //! let mut s = Surface::new(32, 32);
 //! cache.draw(&mut s.canvas(), Icon::Folder, Point::new(8, 8), 16, Color::BLACK);
@@ -16,7 +16,7 @@
 use alloc::vec::Vec;
 use core::f32::consts::{FRAC_PI_2, PI, TAU};
 
-use vibe_gfx::{Canvas, Color, Mask, Path, Point, Rasterizer, Rect, Surface, Transform};
+use mahdios_gfx::{Canvas, Color, Mask, Path, Point, Rasterizer, Rect, Surface, Transform};
 
 use crate::math::sin_cos;
 

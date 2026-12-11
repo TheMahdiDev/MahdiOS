@@ -1,10 +1,10 @@
 [package]
-name = "vibe-app"
+name = "mahdios-app"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-vibe-rt = { workspace = true }
-vibe-proto = { workspace = true }
-vibe-ui = { workspace = true }
-vibe-gfx = { workspace = true }
+mahdios-rt = { workspace = true }
+mahdios-proto = { workspace = true }
+mahdios-ui = { workspace = true }
+mahdios-gfx = { workspace = true }

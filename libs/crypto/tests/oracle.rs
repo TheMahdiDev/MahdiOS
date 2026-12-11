@@ -5,16 +5,16 @@
 //!
 //! ```sh
 //! python3 -I libs/crypto/tests/oracle/gen.py /tmp/v.txt 99 2.0
-//! ORACLE_VECTORS=/tmp/v.txt cargo test -p vibe-crypto --release --test oracle
+//! ORACLE_VECTORS=/tmp/v.txt cargo test -p mahdios-crypto --release --test oracle
 //! ```
-use vibe_crypto::aead::{ChaCha20Poly1305, ChaCha20Poly1305OpenSsh};
-use vibe_crypto::cipher::{ChaCha20, ChaCha20Legacy};
-use vibe_crypto::ed25519::{Signature, SigningKey, VerifyingKey};
-use vibe_crypto::hash::{Hash, Sha256, Sha384, Sha512};
-use vibe_crypto::kdf::hkdf::Hkdf;
-use vibe_crypto::mac::hmac::Hmac;
-use vibe_crypto::mac::poly1305::Poly1305;
-use vibe_crypto::x25519;
+use mahdios_crypto::aead::{ChaCha20Poly1305, ChaCha20Poly1305OpenSsh};
+use mahdios_crypto::cipher::{ChaCha20, ChaCha20Legacy};
+use mahdios_crypto::ed25519::{Signature, SigningKey, VerifyingKey};
+use mahdios_crypto::hash::{Hash, Sha256, Sha384, Sha512};
+use mahdios_crypto::kdf::hkdf::Hkdf;
+use mahdios_crypto::mac::hmac::Hmac;
+use mahdios_crypto::mac::poly1305::Poly1305;
+use mahdios_crypto::x25519;
 
 fn unhex(s: &str) -> Vec<u8> {
     if s == "-" {

@@ -1,4 +1,4 @@
-//! vibeOS kernel.
+//! MahdiOS kernel.
 //!
 //! Boot path (boot CPU): `arch::boot` (asm) -> [`kmain`]: clock, per-CPU, device tree, console,
 //! memory, interrupts, timer, PSCI, scheduler; then the `init` thread runs the ordered late-init
@@ -53,7 +53,7 @@ extern "C" fn kmain(dtb_pa: usize, kernel_pa: usize, entry_ticks: u64, entry_el:
         console::set_max_level(console::Level::Debug);
     }
     info!(
-        "vibeOS: entered at EL{}, kernel at {:#x}, DTB at {:#x}, bootargs \"{}\"",
+        "MahdiOS: entered at EL{}, kernel at {:#x}, DTB at {:#x}, bootargs \"{}\"",
         entry_el,
         kernel_pa,
         dtb_pa,
@@ -63,7 +63,7 @@ extern "C" fn kmain(dtb_pa: usize, kernel_pa: usize, entry_ticks: u64, entry_el:
     // are times since power-on; the UEFI loader records when it started.
     if let Some(t) = fdt
         .chosen()
-        .and_then(|c| c.prop_u64("vibeos,loader-ticks"))
+        .and_then(|c| c.prop_u64("mahdios,loader-ticks"))
         .filter(|&t| t <= entry_ticks)
     {
         let ms = |ticks: u64| ticks * 1000 / time::frequency().max(1);

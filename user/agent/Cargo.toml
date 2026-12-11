@@ -9,8 +9,8 @@ test = false
 bench = false
 
 [dependencies]
-vibe-rt = { workspace = true }
-vibe-http = { workspace = true }
-vibe-json = { workspace = true }
-vibe-agent = { workspace = true }
+mahdios-rt = { workspace = true }
+mahdios-http = { workspace = true }
+mahdios-json = { workspace = true }
+mahdios-agent = { workspace = true }
 web = { path = "../web" }

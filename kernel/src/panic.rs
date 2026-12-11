@@ -18,7 +18,7 @@ fn panic(info: &PanicInfo) -> ! {
     if let Err(owner) = PANIC_CPU.compare_exchange(NONE, me, Ordering::AcqRel, Ordering::Acquire) {
         if owner == me {
             panic_write(format_args!(
-                "\nnested panic: {}\nVIBEOS-PANIC\n",
+                "\nnested panic: {}\nMAHDIOS-PANIC\n",
                 info.message()
             ));
             psci::system_off();
@@ -42,6 +42,6 @@ fn panic(info: &PanicInfo) -> ! {
     }
     panic_write(format_args!("\n{}\n", info.message()));
     crate::test::on_panic();
-    panic_write(format_args!("VIBEOS-PANIC\n"));
+    panic_write(format_args!("MAHDIOS-PANIC\n"));
     psci::system_off()
 }

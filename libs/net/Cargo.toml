@@ -1,7 +1,7 @@
 [package]
-name = "vibe-net"
+name = "mahdios-net"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-vibe-crypto = { workspace = true }
+mahdios-crypto = { workspace = true }

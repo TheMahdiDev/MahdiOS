@@ -3,7 +3,7 @@
 //! `$OPENSSL`, OpenSSL 3 or later, and python3 for the throw-away certificates):
 //!
 //! ```sh
-//! cargo test -p vibe-tls --release --test interop -- --ignored --nocapture --test-threads 1
+//! cargo test -p mahdios-tls --release --test interop -- --ignored --nocapture --test-threads 1
 //! ```
 //!
 //! Hermetic: certificates and keys are generated under `target/tls-interop/` by
@@ -17,11 +17,11 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Once};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use vibe_crypto::rand::Csprng;
-use vibe_tls::error::alert;
-use vibe_tls::roots::RootStore;
-use vibe_tls::x509::CertError;
-use vibe_tls::{CipherSuite, Client, Config, Error};
+use mahdios_crypto::rand::Csprng;
+use mahdios_tls::error::alert;
+use mahdios_tls::roots::RootStore;
+use mahdios_tls::x509::CertError;
+use mahdios_tls::{CipherSuite, Client, Config, Error};
 
 fn openssl() -> String {
     std::env::var("OPENSSL").unwrap_or_else(|_| "/opt/homebrew/bin/openssl".into())
@@ -162,7 +162,7 @@ impl Drop for Server {
     }
 }
 
-/// A client over a TCP stream, driven the way the vibeOS glue drives it.
+/// A client over a TCP stream, driven the way the MahdiOS glue drives it.
 #[derive(Debug)]
 struct Conn {
     c: Client,

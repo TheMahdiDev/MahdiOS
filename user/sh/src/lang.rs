@@ -7,11 +7,11 @@ use alloc::vec::Vec;
 
 use sh::syntax::{self, valid_name};
 use sh::{cond, printf, read};
-use vibe_rt::abi::WaitItem;
-use vibe_rt::abi::signals;
-use vibe_rt::handle::{wait_item, wait_many};
-use vibe_rt::tty::Control;
-use vibe_rt::{env, fs};
+use mahdios_rt::abi::WaitItem;
+use mahdios_rt::abi::signals;
+use mahdios_rt::handle::{wait_item, wait_many};
+use mahdios_rt::tty::Control;
+use mahdios_rt::{env, fs};
 
 use crate::Shell;
 use crate::exec::{Flow, status_of};

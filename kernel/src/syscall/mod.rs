@@ -3,7 +3,7 @@
 //! `svc #0` from EL0 lands in [`dispatch`] with the caller's registers in `tf` (number in x8,
 //! arguments x0..x5; the result goes to x0, negative = -errno). IRQs are enabled; handlers may
 //! block. Every argument is validated: pointers through `proc::usercopy`, handles through the
-//! process handle table (type + rights). Numbers live in `vibe_abi::sys`.
+//! process handle table (type + rights). Numbers live in `mahdios_abi::sys`.
 //!
 //! Handlers never exit the calling thread themselves: exits are requested and carried out in
 //! `proc::return_to_user_hook`, so no handler frame holding references is abandoned.
@@ -15,7 +15,7 @@ pub mod net;
 
 use crate::arch::TrapFrame;
 use crate::object::Error;
-use vibe_abi::sys;
+use mahdios_abi::sys;
 
 pub type SysResult = Result<u64, Error>;
 

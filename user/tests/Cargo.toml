@@ -9,14 +9,14 @@ test = false
 bench = false
 
 [dependencies]
-vibe-rt = { workspace = true }
-vibe-gfx = { workspace = true }
-vibe-proto = { workspace = true }
-vibe-app = { workspace = true }
-vibe-term = { workspace = true }
-vibe-http = { workspace = true }
-vibe-agent = { workspace = true }
-vibe-crypto = { workspace = true, features = ["testing"] }
-vibe-ssh = { workspace = true, features = ["client", "testing"] }
-vibe-tls = { workspace = true, features = ["testing"] }
-vibe-flate = { workspace = true }
+mahdios-rt = { workspace = true }
+mahdios-gfx = { workspace = true }
+mahdios-proto = { workspace = true }
+mahdios-app = { workspace = true }
+mahdios-term = { workspace = true }
+mahdios-http = { workspace = true }
+mahdios-agent = { workspace = true }
+mahdios-crypto = { workspace = true, features = ["testing"] }
+mahdios-ssh = { workspace = true, features = ["client", "testing"] }
+mahdios-tls = { workspace = true, features = ["testing"] }
+mahdios-flate = { workspace = true }

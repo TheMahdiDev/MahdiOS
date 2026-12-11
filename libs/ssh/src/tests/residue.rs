@@ -6,7 +6,7 @@
 use std::vec;
 use std::vec::Vec;
 
-use vibe_crypto::testing::{copy_dead_stack, paint_stack};
+use mahdios_crypto::testing::{copy_dead_stack, paint_stack};
 
 use crate::testing::{PHASES, Session, find_needles, session_needles};
 

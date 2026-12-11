@@ -18,6 +18,6 @@ test = false
 bench = false
 
 [dependencies]
-vibe-rt = { workspace = true }
-vibe-ui = { workspace = true }
-vibe-app = { workspace = true }
+mahdios-rt = { workspace = true }
+mahdios-ui = { workspace = true }
+mahdios-app = { workspace = true }

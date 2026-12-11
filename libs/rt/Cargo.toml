@@ -1,5 +1,5 @@
 [package]
-name = "vibe-rt"
+name = "mahdios-rt"
 version.workspace = true
 edition.workspace = true
 
@@ -7,7 +7,7 @@ edition.workspace = true
 bench = false
 
 [dependencies]
-vibe-abi = { workspace = true }
-vibe-http = { workspace = true }
-vibe-crypto = { workspace = true }
-vibe-tls = { workspace = true }
+mahdios-abi = { workspace = true }
+mahdios-http = { workspace = true }
+mahdios-crypto = { workspace = true }
+mahdios-tls = { workspace = true }

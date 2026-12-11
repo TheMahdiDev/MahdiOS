@@ -3,7 +3,7 @@
 #![no_std]
 #![no_main]
 
-vibe_rt::entry!(main);
+mahdios_rt::entry!(main);
 
 fn main() -> i32 {
     0

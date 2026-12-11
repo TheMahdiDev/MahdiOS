@@ -1,5 +1,5 @@
 [package]
-name = "vibe-text"
+name = "mahdios-text"
 version.workspace = true
 edition.workspace = true
 

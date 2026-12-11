@@ -7,7 +7,7 @@
 use alloc::boxed::Box;
 use alloc::sync::{Arc, Weak};
 
-use vibe_abi::{obj, signals};
+use mahdios_abi::{obj, signals};
 
 use super::{KernelObject, SignalState, new_koid};
 use crate::sync::SpinLock;
